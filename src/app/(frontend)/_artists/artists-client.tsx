@@ -38,7 +38,7 @@ export default function ArtistsClient({ artists }: { artists: ArtistItem[] }) {
             bend={isMobile ? 5 : 5.5}
             // Canvas/WebGL text rendering — CSS custom properties don't resolve here, so
             // this must be a literal value. Keep in sync with --brand-crimson (VISION.md §4).
-            textColor="#510606"
+            textColor="#b22425"
             borderRadius={0.05}
             scrollSpeed={isMobile ? 1.5 : 2}
             scrollEase={0.05}

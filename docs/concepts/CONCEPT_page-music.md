@@ -1,6 +1,8 @@
 # CONCEPT: Music
 
-_Status: Current — 2026-08-23_
+_Status: **Superseded — 2026-12-06**_
+
+> **Superseded** by the label section spec, [Label Section — Spec v2](https://linear.app/crimsonc9/document/label-section-spec-v2-6473d7e2cb49) (Linear project "Label (Music Page)", owner Lorin). Audio is now self-hosted on Cloudflare R2 and the page becomes a releases catalogue at `/label` with a persistent player. The lounge and environment ideas below moved to the ice box (CRI-35). Kept for reference only.
 
 An immersive listening/viewing lounge rather than a conventional player page. Site-wide navigation rules live in `CONCEPT_site-structure.md`, including §3.6's nested-state rule, which this page is the third confirmed example of.
 

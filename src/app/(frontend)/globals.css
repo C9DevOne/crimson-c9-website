@@ -13,7 +13,10 @@
      makes every antialiased edge show. */
   --background: #050505;
   --foreground: #f2f2ee;
-  --brand-crimson: #510606;
+  /* Brand crimson, changed 2026-12-06 from #510606 (Aaron). No longer a dark surface tone:
+     it is a mid crimson, used for fills, buttons, rings and marks. Off-white text on it is
+     6:1; as text on the background it is only 3:1, so do not set small type in it. */
+  --brand-crimson: #b22425;
   --brand-accent: #cc5500; /* fire accent — ember orange, exploratory */
   --glow-accent: #ff7e00; /* neon orange glow */
   --secondary: #1a1a1a;
@@ -26,11 +29,10 @@
   --hairline: color-mix(in srgb, var(--foreground) 11%, transparent);
 
   /* Bright crimson — the light that comes off the brand colour, rather than the brand
-     colour itself. --brand-crimson (#510606) is a surface tone: far too dark to read as a
-     glow against a #0a0a0a background, so anything luminous needs its own value.
-     Confirmed with Aaron 2026-10-02, and documented alongside --brand-crimson in
-     VISION.md §4 since 2026-11-23 — the two no longer disagree. */
-  --glow-crimson: #dc143c;
+     colour itself. Same hue as --brand-crimson (#b22425), lifted so it still reads as light
+     against the near-black background (4.3:1 vs 3:1). Was #dc143c, a pinker red, until the
+     brand colour changed on 2026-12-06 (Aaron). VISION.md §4 records both. */
+  --glow-crimson: #d63a3b;
 
   /* Display face is now Philosopher, not Cinzel Decorative (Aaron, 2026-10-02 — one
      readable face across the site rather than a decorative display layer on top). Aliased

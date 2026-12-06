@@ -51,8 +51,8 @@ Reference implementation of the above. Never hardcode these values — always re
 ```css
 --background: #050505; /* near-black, primary background */
 --foreground: #f2f2ee; /* warm off-white, primary text */
---brand-crimson: #510606; /* surface tone — deep crimson/burgundy */
---glow-crimson: #dc143c; /* the light that comes off the brand colour */
+--brand-crimson: #b22425; /* the brand colour — fills, buttons, rings, marks */
+--glow-crimson: #d63a3b; /* the light that comes off the brand colour, same hue, lifted */
 --brand-accent: #cc5500; /* ember orange — fire accent */
 --glow-accent: #ff7e00; /* neon orange glow */
 --secondary: #1a1a1a; /* surface colour */
@@ -62,7 +62,7 @@ Reference implementation of the above. Never hardcode these values — always re
 
 Three of these changed on 2026-11-23 and the reasoning is worth keeping: the background went from `#0a0a0a` to `#050505` and the foreground from `#f5f5f5` to a **warm** off-white, because pure white on pure black is the one combination that reliably looks cheap on a large dark surface — it buzzes, and every antialiased edge shows. `--muted-foreground` was darkened because the micro-labels carry most of the page's structure and are meant to recede until looked at.
 
-**`--brand-crimson` is a surface tone, not a glow.** At `#510606` it is far too dark to read as light against the background, so anything luminous uses `--glow-crimson`. Using the wrong one is the most common token mistake on this project.
+**The brand crimson is `#B22425`** (changed 2026-12-06; it was `#510606`, and the glow was the pinker `#dc143c`). Use `--brand-crimson` for fills, buttons, focus rings and brand marks, with off-white text on top (6:1). Anything luminous (glows, underlines, highlighted labels) uses `--glow-crimson`, which keeps the same hue but is light enough to read against the background. Do not set small text in `--brand-crimson` on the background: it only reaches 3:1. Mixing up the two tokens is the most common token mistake on this project.
 
 **Typography**
 
