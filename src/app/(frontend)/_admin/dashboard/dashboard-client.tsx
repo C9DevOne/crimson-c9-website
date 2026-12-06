@@ -316,7 +316,7 @@ export function DashboardClient({ initialData }: DashboardClientProps) {
                 onClick={() => setTimeframe(days)}
                 className={`rounded-lg px-3 py-1 text-xs font-semibold tracking-wide uppercase transition-all duration-300 ${
                   timeframe === days
-                    ? "bg-brand-crimson text-white shadow-[0_0_12px_rgba(220,20,60,0.4)]"
+                    ? "bg-brand-crimson text-white shadow-[0_0_12px_color-mix(in_srgb,var(--glow-crimson)_40%,transparent)]"
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >

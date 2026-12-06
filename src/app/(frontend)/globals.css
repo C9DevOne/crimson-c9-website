@@ -13,7 +13,10 @@
      makes every antialiased edge show. */
   --background: #050505;
   --foreground: #f2f2ee;
-  --brand-crimson: #510606;
+  /* Brand crimson, changed 2026-12-06 from #510606 (Aaron). No longer a dark surface tone:
+     it is a mid crimson, used for fills, buttons, rings and marks. Off-white text on it is
+     6:1; as text on the background it is only 3:1, so do not set small type in it. */
+  --brand-crimson: #b22425;
   --brand-accent: #cc5500; /* fire accent — ember orange, exploratory */
   --glow-accent: #ff7e00; /* neon orange glow */
   --secondary: #1a1a1a;
@@ -26,11 +29,10 @@
   --hairline: color-mix(in srgb, var(--foreground) 11%, transparent);
 
   /* Bright crimson — the light that comes off the brand colour, rather than the brand
-     colour itself. --brand-crimson (#510606) is a surface tone: far too dark to read as a
-     glow against a #0a0a0a background, so anything luminous needs its own value.
-     Confirmed with Aaron 2026-10-02, and documented alongside --brand-crimson in
-     VISION.md §4 since 2026-11-23 — the two no longer disagree. */
-  --glow-crimson: #dc143c;
+     colour itself. Same hue as --brand-crimson (#b22425), lifted so it still reads as light
+     against the near-black background (4.3:1 vs 3:1). Was #dc143c, a pinker red, until the
+     brand colour changed on 2026-12-06 (Aaron). VISION.md §4 records both. */
+  --glow-crimson: #d63a3b;
 
   /* Display face is now Philosopher, not Cinzel Decorative (Aaron, 2026-10-02 — one
      readable face across the site rather than a decorative display layer on top). Aliased
@@ -241,35 +243,20 @@
   background: var(--background);
 }
 
-/* Each layer slides a long way over a very long time. The transform is on a <g>, so the
-   browser animates one composited element per layer rather than 300 circles. */
-.star-layer {
-  animation: starDrift var(--drift-duration, 300s) linear infinite alternate;
-  will-change: transform;
+/* The stars are fixed; only the halo behind a twinkling star breathes. The halo goes all
+   the way out but never all the way up — at its brightest it is a soft bloom, not a flash. */
+.star-halo {
+  opacity: 0;
+  animation: haloBreathe 7s ease-in-out var(--twinkle-delay, 0s) infinite;
 }
 
-@keyframes starDrift {
-  from {
-    transform: translate3d(-1.2%, -0.8%, 0);
-  }
-  to {
-    transform: translate3d(1.2%, 0.8%, 0);
-  }
-}
-
-/* Only a minority of stars twinkle, and they fade rather than blink — the opacity floor
-   is deliberately high so a star never disappears, it just breathes. */
-.star-twinkle {
-  animation: starTwinkle 7s ease-in-out var(--twinkle-delay, 0s) infinite;
-}
-
-@keyframes starTwinkle {
+@keyframes haloBreathe {
   0%,
   100% {
-    opacity: inherit;
+    opacity: 0;
   }
   50% {
-    opacity: 0.12;
+    opacity: 0.55;
   }
 }
 
@@ -430,8 +417,7 @@
     transform: none;
   }
 
-  .star-layer,
-  .star-twinkle {
+  .star-halo {
     animation: none;
   }
 
@@ -847,72 +833,46 @@
     0 30px 60px -34px var(--background);
 }
 
-/* ── Constellations and meteors ───────────────────────────────────────────────────
-   Both are deliberately rare. Each element spends 95%+ of its cycle invisible, and the
-   cycles are long and mutually prime-ish, so two almost never fire together. The brief
-   was "very subtle from time to time" — the restraint is the feature, and the first
-   version of this that fired every few seconds read as a screensaver. */
+/* ── Shooting stars ─────────────────────────────────────────────────────────────
+   One crosses the sky every 8–10 seconds; each is visible for about a second and a half
+   of that, so the sky is still most of the time. The flight: flare up quickly, cross the arc
+   speeding up a little (gravity — the timing function is ease-in), burn out before the
+   end of the path. The dashes are in `pathLength` units, so the same keyframes fit every
+   arc whatever its real length: the head runs from 0 to 100 along the path. */
 
-.star-link {
-  stroke: color-mix(in srgb, var(--foreground) 70%, var(--glow-crimson));
-  stroke-width: 0.9;
+.shooting-star {
+  fill: none;
+  stroke: var(--foreground);
   stroke-linecap: round;
   opacity: 0;
-  /* Starts past the end of the line so the point enters from the first star. */
-  stroke-dashoffset: var(--link-length, 200);
-  animation: linkTravel var(--link-duration, 60s) linear var(--link-delay, 0s) infinite;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--foreground) 60%, transparent));
+  /* The dash starts just behind the path's start, so the head enters at the start. */
+  stroke-dashoffset: calc(var(--streak-length) * 1px);
+  animation: shootingStar var(--shoot-duration, 60s) var(--shoot-delay, 0s) infinite;
 }
 
-@keyframes linkTravel {
-  /* Three per cent of a 60s cycle is under two seconds of travel. */
+.shooting-stars {
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--foreground) 45%, transparent));
+}
+
+@keyframes shootingStar {
   0% {
     opacity: 0;
-    stroke-dashoffset: var(--link-length, 200);
+    stroke-dashoffset: calc(var(--streak-length) * 1px);
+    animation-timing-function: cubic-bezier(0.3, 0.15, 0.8, 0.6);
   }
   0.4% {
-    opacity: 0.85;
+    opacity: var(--streak-opacity);
+  }
+  1.9% {
+    opacity: var(--streak-opacity);
   }
   2.6% {
-    opacity: 0.85;
-  }
-  3% {
     opacity: 0;
-    stroke-dashoffset: 0;
+    stroke-dashoffset: calc(var(--streak-length) * 1px - 100px);
   }
   100% {
     opacity: 0;
-    stroke-dashoffset: 0;
-  }
-}
-
-.star-meteor {
-  stroke: url(#meteor-fade);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  opacity: 0;
-  transform-box: fill-box;
-  animation: meteorFall var(--meteor-duration, 70s) ease-in var(--meteor-delay, 0s) infinite;
-}
-
-@keyframes meteorFall {
-  0% {
-    opacity: 0;
-    translate: -40px -16px;
-  }
-  0.5% {
-    opacity: 0.9;
-  }
-  2% {
-    opacity: 0.9;
-  }
-  2.8% {
-    opacity: 0;
-    translate: 150px 60px;
-  }
-  100% {
-    opacity: 0;
-    translate: 150px 60px;
+    stroke-dashoffset: calc(var(--streak-length) * 1px - 100px);
   }
 }
 
@@ -954,8 +914,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .star-link,
-  .star-meteor {
+  .shooting-star {
     animation: none;
     opacity: 0;
   }

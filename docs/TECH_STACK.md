@@ -1,6 +1,6 @@
 # CrimsonC9 — Tech Stack Overview
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-12-06_
 
 Live, at-a-glance snapshot of what the project actually runs on today — kept current as the stack changes. For the reasoning behind any choice, see the matching ADR in [`/docs/adr/`](./adr/README.md). For deeper operational detail on a specific component, see the relevant `CONCEPT_*.md`.
 
@@ -29,7 +29,7 @@ flowchart TD
     NC -.->|registration only| CF
 ```
 
-**Cloudflare's proxy is off for every hostname**, which is not an oversight: Caddy needs to answer the ACME challenge directly, and a proxied record would terminate TLS at Cloudflare with its own certificate.
+**Cloudflare's proxy is off for every hostname that points at Hetzner**, which is not an oversight: Caddy needs to answer the ACME challenge directly, and a proxied record would terminate TLS at Cloudflare with its own certificate. The one planned exception is `media.crimsonc9.com`: an R2 custom domain is always served by Cloudflare itself, never by Caddy, so it is proxied by design.
 
 **No database.** v1 renders from constants; see the Payload note below.
 
@@ -47,7 +47,7 @@ flowchart TD
 | Icons              | lucide-react + react-icons      | UI icons / brand-social icons, kept deliberately separate                                                                                                   | —                                                             |
 | CMS                | Payload CMS                     | **Dormant in v1.** Out of routing under `src/app/_payload`; collections, access rules and the initial migration are untouched. Returns with the artist page | [ADR-0002](./adr/0002-payload-cms-over-sanity.md)             |
 | Database           | Postgres (via Supabase)         | **Not used in v1** — nothing connects. Comes back with Payload                                                                                              | [ADR-0003](./adr/0003-postgres-via-supabase.md)               |
-| Media storage      | Backblaze B2                    | **Never wired, and nothing uploads today.** Specced only                                                                                                    | [ADR-0004](./adr/0004-backblaze-b2-media-storage.md)          |
+| Media storage      | Cloudflare R2 (label) · B2      | **Planned for the label section:** audio + covers in R2 bucket `c9-label-media`, served from `media.crimsonc9.com` (CRI-25, CRI-26). B2 was never wired     | [ADR-0004](./adr/0004-backblaze-b2-media-storage.md)          |
 | Hosting            | Hetzner + Docker                | `website-prod` container on the shared server, behind Caddy. Also runs c9-hub, Docmost, PhenoQuest and the ticket shop                                      | [ADR-0005](./adr/0005-vercel-hosting.md), `C9DevOne/c9-infra` |
 | Ingress / TLS      | Caddy                           | Single entry point, automatic Let's Encrypt. Config in `C9DevOne/c9-infra`                                                                                  | `C9DevOne/c9-infra`                                           |
 | CI / CD            | GitHub Actions → GHCR → SSH     | CI gates Deploy; Deploy builds the image, pushes to GHCR and runs `deploy.sh` over a restricted key. Healthcheck-gated rollback                             | `.github/workflows/`, `deploy/`                               |

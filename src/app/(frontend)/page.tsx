@@ -159,7 +159,9 @@ export default function Page() {
 
         {/* ── Channels ───────────────────────────────────────────────────────────── */}
         <section className="pb-24 md:pb-40" aria-labelledby="channels">
-          <h2 id="channels" className="type-statement mb-12 max-w-3xl md:mb-16">
+          {/* One step up the scale from the other section statements (Aaron, 2026-12-06:
+              "larger"). */}
+          <h2 id="channels" className="type-display-sm mb-12 max-w-4xl md:mb-16">
             You can check out what we do on these channels
           </h2>
 

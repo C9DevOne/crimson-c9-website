@@ -6,7 +6,7 @@ export default function Loading() {
       {/* Brand Dragon Logo / Pulsing Header */}
       <div className="relative mb-8 flex items-center justify-center">
         <div className="bg-brand-crimson/20 absolute h-24 w-24 animate-ping rounded-full blur-xl" />
-        <div className="border-brand-crimson/40 h-16 w-16 animate-spin rounded-full border-2 border-t-transparent shadow-[0_0_20px_rgba(220,20,60,0.4)]" />
+        <div className="border-brand-crimson/40 h-16 w-16 animate-spin rounded-full border-2 border-t-transparent shadow-[0_0_20px_color-mix(in_srgb,var(--glow-crimson)_40%,transparent)]" />
       </div>
 
       <div className="w-full max-w-md space-y-4 text-center">

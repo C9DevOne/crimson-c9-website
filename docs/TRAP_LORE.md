@@ -22,7 +22,7 @@ A running list of mistakes, pitfalls, and "how tf did that just happen" moments 
 
 ### Hardcoded colour values
 
-**What happened:** Shows up in review periodically — a component ships with `#510606` or similar typed directly into a class or style, instead of `var(--brand-crimson)`.
+**What happened:** Shows up in review periodically — a component ships with `#b22425`, `rgba(220,20,60,…)` or similar typed directly into a class or style, instead of `var(--brand-crimson)`.
 
 **Why it's a trap:** It quietly defeats the token system ([`VISION.md`](./VISION.md) §4). The palette can look correct today and still be an invisible liability — if a token value ever changes, hardcoded copies don't update with it, and nothing will warn you they exist.
 

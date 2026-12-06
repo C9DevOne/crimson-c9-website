@@ -15,7 +15,7 @@ The intent is that navigation is itself part of the experience — orientation b
 ```mermaid
 flowchart TB
     Events["EVENTS<br/>/events"]
-    Music["MUSIC<br/>/music"]
+    Music["LABEL<br/>/label"]
     Main["MAIN / HOMEPAGE<br/>/"]
     Connect["CONNECT<br/>/connect"]
     Artists["ARTISTS<br/>/artists"]
@@ -48,7 +48,7 @@ The reasoning matters here, because a single-page approach would make seamless t
 | `/events`               | Events                     | ↑ from Main, menu                     | Prototype scope                                       |
 | `/events/[slug]`        | Individual archive entries | From `/events` archive                | Prototype scope                                       |
 | `/artists`              | Artists                    | ↓ from Main, menu                     | Prototype scope                                       |
-| `/music`                | Music                      | ← from Main, menu                     | Prototype scope                                       |
+| `/label` (was `/music`) | Label                      | ← from Main, menu                     | Prototype scope                                       |
 | `/library`              | The Library                | Menu only                             | Prototype scope                                       |
 | `/connect`              | Connect                    | → from Main, Connect affordance, menu | Prototype scope                                       |
 | `/about`                | About Us                   | Menu                                  | Prototype scope                                       |
@@ -121,7 +121,7 @@ Short descriptions only — each has its own concept doc with full detail.
 
 **Artists `/artists`** — "Meet the C9 Family". A dormant spaceship-and-plants environment with a holographic projector at rest; Enter activates it, revealing one artist's full profile at a time, cycled with the arrow keys. Esc closes the hologram back to the dormant scene. Each profile carries name, short bio, location, booking contact, social links, and media, with a background that changes per artist. Booking routes to a contact form at `booking@crimsonc9.com`.
 
-**Music `/music`** — An immersive viewer framing embedded media rather than a conventional player page: EPs and podcasts via SoundCloud, full sets via YouTube, with a sound-reactive background. Video plays in a focused "cinema mode" (Enter opens, Esc exits); audio adds quick track-cycling (←/→) within the viewer. EP/demo submissions go via contact form or `music@crimsonc9.com`; podcast submissions use the existing podcast submission form — two separate paths, not shared.
+**Label `/label`** (`/music` redirects) — The CrimsonC9 label catalogue: a releases index and one page per release, with a persistent player that keeps playing across pages, self-hosted audio on Cloudflare R2, and outward links to SoundCloud and YouTube. Spec: [Label Section — Spec v2](https://linear.app/crimsonc9/document/label-section-spec-v2-6473d7e2cb49); this replaces the earlier immersive-viewer concept (`CONCEPT_page-music.md`, superseded). EP/demo submissions go via contact form or `music@crimsonc9.com`; podcast submissions use the existing podcast submission form — two separate paths, not shared.
 
 **The Library `/library`** — A curated collection of guides and tools for music production, video, and DJing; open-source or C9-tested. Simple and visually organised, built to scale later. No user accounts or search in v1.
 
