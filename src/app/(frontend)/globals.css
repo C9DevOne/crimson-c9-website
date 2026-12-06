@@ -834,8 +834,8 @@
 }
 
 /* ── Shooting stars ─────────────────────────────────────────────────────────────
-   Each one is invisible for ~97% of its cycle, and the cycles are long and different, so
-   the sky is still almost all the time. The flight: flare up quickly, cross the arc
+   One crosses the sky every 8–10 seconds; each is visible for about a second and a half
+   of that, so the sky is still most of the time. The flight: flare up quickly, cross the arc
    speeding up a little (gravity — the timing function is ease-in), burn out before the
    end of the path. The dashes are in `pathLength` units, so the same keyframes fit every
    arc whatever its real length: the head runs from 0 to 100 along the path. */
@@ -851,7 +851,7 @@
 }
 
 .shooting-stars {
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--foreground) 70%, transparent));
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--foreground) 45%, transparent));
 }
 
 @keyframes shootingStar {

@@ -92,43 +92,61 @@ type ShootingStar = {
 /** Units of `pathLength` the streak travels over. The dashes are measured in the same units. */
 const PATH_UNITS = 100;
 
+/**
+ * How many distinct shooting stars there are, and the spacing between them. One falls
+ * every 8–10 seconds somewhere in the sky (Aaron, 2026-12-06). They share one cycle — the
+ * sum of all the gaps — and each is offset into it, so the rhythm holds forever instead of
+ * drifting into clumps, while six different arcs keep it from feeling like a loop.
+ */
+const SHOOTING_STAR_COUNT = 6;
+const GAP_SECONDS: [number, number] = [8, 10];
+
 const SHOOTING_STARS: ShootingStar[] = (() => {
   const random = seededRandom(0x5e7);
-  return Array.from({ length: 4 }, (_, i) => {
+  const f = (n: number) => Math.round(n * 10) / 10;
+
+  const gaps = Array.from(
+    { length: SHOOTING_STAR_COUNT },
+    () => GAP_SECONDS[0] + random() * (GAP_SECONDS[1] - GAP_SECONDS[0]),
+  );
+  const cycle = f(gaps.reduce((sum, gap) => sum + gap, 0));
+
+  let delay = 3; // the first one comes early, so a visitor actually sees one
+  return gaps.map((gap) => {
     const direction = random() < 0.5 ? 1 : -1;
-    // Horizontal distance covered, in viewBox units (the field is 1000 wide).
-    const run = 260 + random() * 220;
+    // Horizontal distance covered, in viewBox units (the field is 1000 wide). Short: a
+    // distant meteor crosses a small patch of sky, it does not cross the screen.
+    const run = 140 + random() * 120;
     // Initial downward slope: shallow, it is mostly going sideways when it appears.
     const entrySlope = 0.06 + random() * 0.12;
     // How much gravity adds by the end, as a share of the run. This is the curve.
-    const sag = 0.16 + random() * 0.18;
+    const sag = 0.14 + random() * 0.16;
 
     // Start in the upper part of the sky, on the side it travels away from, so the whole
     // arc stays on screen.
-    const x0 = direction === 1 ? 60 + random() * 440 : 500 + random() * 440;
-    const y0 = 40 + random() * 380;
+    const x0 = direction === 1 ? 60 + random() * 600 : 340 + random() * 600;
+    const y0 = 40 + random() * 420;
     const x2 = x0 + direction * run;
     const y2 = y0 + run * (entrySlope + sag);
     // Quadratic Bézier control point for a parabola: P0 + (T/2)·v0.
     const x1 = x0 + (direction * run) / 2;
     const y1 = y0 + (run * entrySlope) / 2;
 
-    const f = (n: number) => Math.round(n * 10) / 10;
-    return {
+    const star = {
       path: `M${f(x0)} ${f(y0)} Q${f(x1)} ${f(y1)} ${f(x2)} ${f(y2)}`,
-      // The first one comes early so a visitor actually sees one; the rest are spread out
-      // and rare. The cycles are long and different, so two almost never fall together.
-      delay: f(i === 0 ? 3 + random() * 3 : 10 + i * 13 + random() * 12),
-      duration: f(38 + random() * 40),
+      delay: f(delay),
+      duration: cycle,
     };
+    delay += gap;
+    return star;
   });
 })();
 
 /** Head, body, tail: [dash length, stroke width, opacity]. Same head, longer and fainter behind. */
 const STREAK: [number, number, number][] = [
-  [24, 0.7, 0.22],
-  [11, 1.0, 0.5],
-  [3, 1.4, 1],
+  [22, 0.45, 0.12],
+  [10, 0.65, 0.3],
+  [3, 0.9, 0.65],
 ];
 
 export function Starfield({ className }: { className?: string }) {
