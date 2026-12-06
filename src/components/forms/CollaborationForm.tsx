@@ -69,6 +69,12 @@ export function CollaborationForm({ contactEmail }: { contactEmail: string }) {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      // The messages are screen-reader only (see Field), so the visible cue is the red
+      // border plus the caret landing in the first field that needs attention.
+      const firstInvalid = (["name", "email", "type", "message"] as const).find(
+        (field) => nextErrors[field],
+      );
+      if (firstInvalid) (form.elements.namedItem(firstInvalid) as HTMLElement | null)?.focus();
       setFormError(null);
       setStatus("idle");
       return;
@@ -266,8 +272,12 @@ function Field({
         {label}
       </label>
       {children}
+      {/* No visible helper text under the fields (Aaron, 2026-12-06: remove the
+          "instructions"). An invalid field shows the red border from `aria-invalid`; the
+          message stays in the DOM, visually hidden, because `aria-describedby` points at
+          it and that is how a screen reader learns what is wrong. */}
       {error && (
-        <span id={`${id}-error`} className="font-ui text-destructive-foreground text-xs">
+        <span id={`${id}-error`} className="sr-only">
           {error}
         </span>
       )}

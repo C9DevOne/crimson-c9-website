@@ -31,23 +31,23 @@ type Star = { cx: number; cy: number; r: number; opacity: number; twinkle: boole
 /**
  * One depth plane. Fewer, larger, brighter stars in front; many tiny dim ones behind.
  *
- * `drift` is the duration of that layer's horizontal travel — slower for the distant
- * layers, which is the whole parallax effect. There is no scroll listener: the layers move
- * continuously and very slowly, so the sky reads as deep rather than as a flat texture
- * without anything having to recompute on scroll.
+ * The stars themselves never move and never change brightness — they are anchored to the
+ * sky (Aaron, 2026-12-06: "completely fixed anchor and position, only the glow shifts").
+ * An earlier version slid each layer for parallax and faded twinkling stars out and back,
+ * and both read as the sky wobbling. Depth now comes only from size and brightness, and
+ * twinkle is a separate halo behind a star that breathes while the star sits still.
  */
 type Layer = {
   count: number;
   radius: [number, number];
   opacity: [number, number];
-  drift: number;
   twinkleRate: number;
 };
 
 const LAYERS: Layer[] = [
-  { count: 190, radius: [0.35, 0.75], opacity: [0.18, 0.42], drift: 420, twinkleRate: 0.08 },
-  { count: 90, radius: [0.55, 1.0], opacity: [0.3, 0.6], drift: 260, twinkleRate: 0.16 },
-  { count: 34, radius: [0.8, 1.45], opacity: [0.45, 0.85], drift: 170, twinkleRate: 0.3 },
+  { count: 190, radius: [0.35, 0.75], opacity: [0.18, 0.42], twinkleRate: 0.08 },
+  { count: 90, radius: [0.55, 1.0], opacity: [0.3, 0.6], twinkleRate: 0.16 },
+  { count: 34, radius: [0.8, 1.45], opacity: [0.45, 0.85], twinkleRate: 0.3 },
 ];
 
 /** The field is generated once at module load, not per render. */
@@ -62,7 +62,7 @@ const FIELD: Star[][] = LAYERS.map((layer, layerIndex) => {
       r: Math.round((minRadius + random() * (maxRadius - minRadius)) * 100) / 100,
       opacity: Math.round((minOpacity + random() * (maxOpacity - minOpacity)) * 100) / 100,
       twinkle: random() < layer.twinkleRate,
-      // Spread over a long cycle so no two stars pulse together — a synchronised sky
+      // Spread over a long cycle so no two halos pulse together — a synchronised sky
       // reads as a blinking error rather than as depth.
       delay: Math.round(random() * 9000) / 1000,
     };
@@ -70,89 +70,75 @@ const FIELD: Star[][] = LAYERS.map((layer, layerIndex) => {
 });
 
 /**
- * Constellation lines: a travelling point of light that runs from one star to the next and
- * leaves a short trail behind it, then stops for a long time.
+ * Shooting stars. Each one enters the atmosphere moving sideways and is pulled down
+ * toward the bottom of the page, which stands in for the ground — so the path is a
+ * ballistic arc: near-horizontal at the start, bending steeper as it falls, never
+ * straight and never rising.
  *
- * Built as a dashed stroke whose offset animates, which is one composited property on one
- * element — far cheaper than animating a dot's position, and it gives the trail for free.
- * Pairs are chosen from the front layer only, where the stars are bright enough for the
- * line to look like it connects something.
+ * A thrown object's path IS a parabola, and a quadratic Bézier is exactly a parabola, so
+ * the arc is one `Q` command with no approximation: start point, end point, and a control
+ * point at the start plus half the initial velocity (see `arc` below).
+ *
+ * The streak itself is three dashes sliding along that path, sharing one head position
+ * and getting longer and dimmer behind it — a cheap taper that makes it read as a bright
+ * head burning out into a tail rather than as a moving line.
  */
-type Link = {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  length: number;
+type ShootingStar = {
+  path: string;
   delay: number;
   duration: number;
 };
 
-const LINKS: Link[] = (() => {
-  const random = seededRandom(0x1c9);
-  const front = FIELD[2];
-  const links: Link[] = [];
+/** Units of `pathLength` the streak travels over. The dashes are measured in the same units. */
+const PATH_UNITS = 100;
 
-  for (let i = 0; i < 7; i += 1) {
-    const a = front[Math.floor(random() * front.length)];
-    // Pick the nearest star within a sensible range rather than any star: a line across
-    // the whole sky reads as a scratch on the screen, not as a connection.
-    let best: (typeof front)[number] | null = null;
-    let bestDistance = Infinity;
-    for (const candidate of front) {
-      if (candidate === a) continue;
-      const distance = Math.hypot(candidate.cx - a.cx, candidate.cy - a.cy);
-      if (distance > 90 && distance < 260 && distance < bestDistance) {
-        best = candidate;
-        bestDistance = distance;
-      }
-    }
-    if (!best) continue;
-
-    links.push({
-      x1: a.cx,
-      y1: a.cy,
-      x2: best.cx,
-      y2: best.cy,
-      length: Math.round(bestDistance * 10) / 10,
-      // Spread over minutes. Each line fires for about two seconds in a cycle of its own
-      // length, so at any moment most of the sky is doing nothing at all — which is what
-      // makes the one that is firing worth noticing.
-      delay: Math.round(random() * 90 * 10) / 10,
-      duration: Math.round((42 + random() * 60) * 10) / 10,
-    });
-  }
-  return links;
-})();
-
-/** Meteors: a short streak crossing a corner of the sky, rarely. */
-type Meteor = {
-  x: number;
-  y: number;
-  angle: number;
-  length: number;
-  delay: number;
-  duration: number;
-};
-
-const METEORS: Meteor[] = (() => {
+const SHOOTING_STARS: ShootingStar[] = (() => {
   const random = seededRandom(0x5e7);
-  return Array.from({ length: 3 }, () => ({
-    x: Math.round(random() * 700 * 10) / 10,
-    y: Math.round(random() * 420 * 10) / 10,
-    // Shallow downward angles only. A near-vertical streak reads as a falling object
-    // rather than as something entering the atmosphere at a distance.
-    angle: Math.round((18 + random() * 22) * 10) / 10,
-    length: Math.round((90 + random() * 70) * 10) / 10,
-    delay: Math.round(random() * 70 * 10) / 10,
-    duration: Math.round((55 + random() * 50) * 10) / 10,
-  }));
+  return Array.from({ length: 4 }, (_, i) => {
+    const direction = random() < 0.5 ? 1 : -1;
+    // Horizontal distance covered, in viewBox units (the field is 1000 wide).
+    const run = 260 + random() * 220;
+    // Initial downward slope: shallow, it is mostly going sideways when it appears.
+    const entrySlope = 0.06 + random() * 0.12;
+    // How much gravity adds by the end, as a share of the run. This is the curve.
+    const sag = 0.16 + random() * 0.18;
+
+    // Start in the upper part of the sky, on the side it travels away from, so the whole
+    // arc stays on screen.
+    const x0 = direction === 1 ? 60 + random() * 440 : 500 + random() * 440;
+    const y0 = 40 + random() * 380;
+    const x2 = x0 + direction * run;
+    const y2 = y0 + run * (entrySlope + sag);
+    // Quadratic Bézier control point for a parabola: P0 + (T/2)·v0.
+    const x1 = x0 + (direction * run) / 2;
+    const y1 = y0 + (run * entrySlope) / 2;
+
+    const f = (n: number) => Math.round(n * 10) / 10;
+    return {
+      path: `M${f(x0)} ${f(y0)} Q${f(x1)} ${f(y1)} ${f(x2)} ${f(y2)}`,
+      // The first one comes early so a visitor actually sees one; the rest are spread out
+      // and rare. The cycles are long and different, so two almost never fall together.
+      delay: f(i === 0 ? 3 + random() * 3 : 10 + i * 13 + random() * 12),
+      duration: f(38 + random() * 40),
+    };
+  });
 })();
+
+/** Head, body, tail: [dash length, stroke width, opacity]. Same head, longer and fainter behind. */
+const STREAK: [number, number, number][] = [
+  [24, 0.7, 0.22],
+  [11, 1.0, 0.5],
+  [3, 1.4, 1],
+];
 
 export function Starfield({ className }: { className?: string }) {
   return (
     <div
-      className={`starfield pointer-events-none fixed inset-0 -z-10 ${className ?? ""}`}
+      // `h-lvh` rather than `inset-0`: on phones the viewport grows and shrinks as the
+      // address bar hides and shows on scroll. A box that follows it would re-fit the
+      // `slice` viewBox on every change and visibly shift every star. Sizing to the
+      // largest viewport keeps the sky the same size for the whole visit.
+      className={`starfield pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh ${className ?? ""}`}
       aria-hidden="true"
     >
       <svg
@@ -175,90 +161,83 @@ export function Starfield({ className }: { className?: string }) {
             </feMerge>
           </filter>
 
-          {/* A meteor is bright at its head and gone at its tail. A flat stroke with a
-              fading opacity animation reads as a scratch; the gradient is what makes it
-              read as something moving. */}
-          <linearGradient id="meteor-fade" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="var(--foreground)" stopOpacity="0" />
-            <stop offset="72%" stopColor="var(--foreground)" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#fff" stopOpacity="1" />
-          </linearGradient>
+          {/* The twinkle halo: soft light falling off from the centre. A gradient fill
+              instead of a blur filter, so 40-odd breathing halos cost nothing to paint. */}
+          <radialGradient id="star-halo">
+            <stop offset="0%" stopColor="var(--foreground)" stopOpacity="0.9" />
+            <stop offset="35%" stopColor="var(--foreground)" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="var(--foreground)" stopOpacity="0" />
+          </radialGradient>
         </defs>
+
         {FIELD.map((stars, layerIndex) => (
-          <g
-            key={layerIndex}
-            className="star-layer"
-            style={{ ["--drift-duration" as string]: `${LAYERS[layerIndex].drift}s` }}
-          >
+          <g key={layerIndex}>
             {stars.map((star, starIndex) => (
-              <circle
-                key={starIndex}
-                cx={star.cx}
-                cy={star.cy}
-                r={star.r}
-                fill="var(--foreground)"
-                filter={layerIndex === 2 ? "url(#star-bloom)" : undefined}
-                opacity={star.opacity}
-                className={star.twinkle ? "star-twinkle" : undefined}
-                style={
-                  star.twinkle
-                    ? ({ ["--twinkle-delay" as string]: `${star.delay}s` } as React.CSSProperties)
-                    : undefined
-                }
-              />
+              <g key={starIndex}>
+                {/* Halo first, so the star is drawn on top of its own glow. */}
+                {star.twinkle && (
+                  <circle
+                    cx={star.cx}
+                    cy={star.cy}
+                    r={Math.round(star.r * 5 * 100) / 100}
+                    fill="url(#star-halo)"
+                    className="star-halo"
+                    style={
+                      { ["--twinkle-delay" as string]: `${star.delay}s` } as React.CSSProperties
+                    }
+                  />
+                )}
+                <circle
+                  cx={star.cx}
+                  cy={star.cy}
+                  r={star.r}
+                  fill="var(--foreground)"
+                  filter={layerIndex === 2 ? "url(#star-bloom)" : undefined}
+                  opacity={star.opacity}
+                />
+              </g>
             ))}
           </g>
         ))}
 
-        {/* Constellations. Drawn after the stars so the travelling point passes over them. */}
-        <g className="star-links">
-          {LINKS.map((link, i) => (
-            <line
+        {/* Shooting stars. Drawn last so they pass in front of the field. */}
+        <g className="shooting-stars">
+          {SHOOTING_STARS.map((shootingStar, i) => (
+            <g
               key={i}
-              x1={link.x1}
-              y1={link.y1}
-              x2={link.x2}
-              y2={link.y2}
-              className="star-link"
               style={
                 {
-                  // The dash is the moving point plus its trail; the gap is the rest of
-                  // the line, so exactly one point is ever lit.
-                  strokeDasharray: `14 ${link.length}`,
-                  ["--link-length" as string]: `${link.length + 14}`,
-                  ["--link-delay" as string]: `${link.delay}s`,
-                  ["--link-duration" as string]: `${link.duration}s`,
+                  ["--shoot-delay" as string]: `${shootingStar.delay}s`,
+                  ["--shoot-duration" as string]: `${shootingStar.duration}s`,
                 } as React.CSSProperties
               }
-            />
-          ))}
-        </g>
-
-        {/* Meteors. */}
-        <g className="star-meteors">
-          {METEORS.map((meteor, i) => (
-            <line
-              key={i}
-              x1="0"
-              y1="0"
-              x2={meteor.length}
-              y2="0"
-              className="star-meteor"
-              transform={`translate(${meteor.x} ${meteor.y}) rotate(${meteor.angle})`}
-              style={
-                {
-                  ["--meteor-delay" as string]: `${meteor.delay}s`,
-                  ["--meteor-duration" as string]: `${meteor.duration}s`,
-                } as React.CSSProperties
-              }
-            />
+            >
+              {STREAK.map(([length, width, opacity]) => (
+                <path
+                  key={length}
+                  d={shootingStar.path}
+                  pathLength={PATH_UNITS}
+                  className="shooting-star"
+                  style={
+                    {
+                      strokeWidth: width,
+                      // One dash, then a gap longer than the whole path, so only one
+                      // dash is ever on it.
+                      strokeDasharray: `${length} ${PATH_UNITS * 3}`,
+                      ["--streak-length" as string]: length,
+                      ["--streak-opacity" as string]: opacity,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </g>
           ))}
         </g>
       </svg>
 
-      {/* Two washes over the stars, both extremely faint. The vignette stops the field
-          reaching the corners, which is what keeps it feeling like a sky rather than
-          wallpaper; the crimson is the only colour on the page that is not type. */}
+      {/* Two washes over the stars, both extremely faint and both still. The vignette
+          stops the field reaching the corners, which is what keeps it feeling like a sky
+          rather than wallpaper; the crimson is the only colour on the page that is not type. */}
       <div className="starfield-vignette absolute inset-0" />
       <div className="starfield-ember absolute inset-0" />
     </div>
