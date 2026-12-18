@@ -46,7 +46,7 @@ The reasoning matters here, because a single-page approach would make seamless t
 | ----------------------- | -------------------------- | ------------------------------------- | ----------------------------------------------------- |
 | `/`                     | Main / Homepage            | Entry point                           | Placeholder during build (§5)                         |
 | `/events`               | Events                     | ↑ from Main, menu                     | Prototype scope                                       |
-| `/events/[slug]`        | Individual archive entries | From `/events` archive                | Prototype scope                                       |
+| `/events/[slug]`        | Individual archive entries | From `/events` archive                | **Moving to `/archive`** — see note below             |
 | `/artists`              | Artists                    | ↓ from Main, menu                     | Prototype scope                                       |
 | `/label` (was `/music`) | Label                      | ← from Main, menu                     | Prototype scope                                       |
 | `/library`              | The Library                | Menu only                             | Prototype scope                                       |
@@ -175,3 +175,13 @@ Named here so scope doesn't creep in quietly. These are deferrals, not rejection
 - **Connect affordance placement** — global vs. homepage-only (§3.3).
 - **Partners / collaborators** — the Events partners section needs a home in the content model; no collection defined yet.
 - **Contact form priority field** — to be included; behaviour on submission not yet defined.
+
+---
+
+## Update — 2026-12-17: the archive becomes its own page
+
+The table above puts the event archive inside `/events`, with individual entries at `/events/[slug]`. Confirmed with Aaron on 2026-12-17: **the archive moves to its own route, `/archive`**, as a living record of every event from the first one to now — dates, venues, lineups, galleries, and links out to Instagram and YouTube, with the timeline's line rendered as a Chinese dragon seen from above.
+
+`/events` keeps the forward-looking job: the entry screen, what is coming, and where to buy a ticket. The archive is substantial enough to be a destination rather than the bottom third of another page.
+
+Full detail in `CONCEPT_page-archive.md`; tracked as CRI-36. Still open there: whether individual entries live at `/archive/[slug]`, and whether `/events/[slug]` redirects to them.

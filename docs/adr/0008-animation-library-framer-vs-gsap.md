@@ -1,6 +1,6 @@
 # ADR-0008: Animation Library — Framer Motion vs. GSAP
 
-**Status:** Resolved 2026-11-23 — **neither; the motion system is CSS**
+**Status:** Superseded by [ADR-0013](./0013-gsap-for-the-archive-dragon.md) · _resolved 2026-11-23 as "neither; the motion system is CSS"_
 **Date:** 2026-06
 **Deciders:** Aaron (pending)
 
