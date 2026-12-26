@@ -1,6 +1,6 @@
 # ADR-0004: Backblaze B2 for Media Storage
 
-**Status:** Accepted · **never implemented; no upload path exists in v1**
+**Status:** Superseded by [ADR-0012](./0012-cloudflare-r2-media-storage.md) · _never implemented; no upload path ever existed_
 **Date:** 2026-05
 **Deciders:** Aaron, Nick
 

@@ -1,6 +1,6 @@
 # ADR-0003: Postgres via Supabase as the Primary Database
 
-**Status:** Accepted · **not in use in v1 since 2026-11-18**
+**Status:** Superseded by [ADR-0011](./0011-self-hosted-postgres-container.md) · _not in use in v1 since 2026-11-18_
 **Date:** 2026-05
 **Deciders:** Nick, Aaron
 
