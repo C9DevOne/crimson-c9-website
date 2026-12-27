@@ -1,5 +1,6 @@
-import type { CollectionConfig } from "payload";
+import { APIError, type CollectionConfig } from "payload";
 import { isAnyUser } from "../access/index.ts";
+import { mediaPrefix, mediaStorageReady } from "../lib/media-storage.ts";
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -26,6 +27,18 @@ export const Media: CollectionConfig = {
         },
       };
     },
+  },
+  hooks: {
+    beforeOperation: [
+      ({ operation, req }) => {
+        // Without storage the file would land in the container and vanish with the next deploy.
+        // Refusing is better than losing it later. Local dev keeps writing to public/media.
+        const writesFile = Boolean(req.file) && (operation === "create" || operation === "update");
+        if (writesFile && !mediaStorageReady && process.env.NODE_ENV === "production") {
+          throw new APIError("Media storage is not configured, see S3_* in .env.", 503, null, true);
+        }
+      },
+    ],
   },
   upload: {
     staticDir: "public/media",
@@ -58,6 +71,20 @@ export const Media: CollectionConfig = {
       type: "text",
       required: true,
       label: "Alt Text",
+    },
+    {
+      // The folder in the bucket, read by the storage plugin. Set by the server and nobody else:
+      // the label's audio lives in the same bucket, and a request that could pick its own
+      // prefix could overwrite it.
+      name: "prefix",
+      type: "text",
+      admin: { hidden: true, readOnly: true },
+      hooks: {
+        beforeChange: [
+          ({ operation, originalDoc }) =>
+            operation === "create" ? mediaPrefix : (originalDoc?.prefix ?? mediaPrefix),
+        ],
+      },
     },
     {
       name: "uploadedBy",

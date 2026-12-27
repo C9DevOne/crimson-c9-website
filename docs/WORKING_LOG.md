@@ -16,7 +16,7 @@ The page is hero → upcoming events → channels → contact. The hero sets "Ch
 
 `/imprint` and `/terms` are live and legally required. The Impressum carries real publisher details (see below). Everything else — `/about`, `/artists`, `/connect`, `/contact`, `/events`, `/music`, `/support` — stays disabled under Next's `_`-prefix convention, and `proxy.ts` redirects anything unlisted to `/` in production.
 
-**Payload is back in routing** (CRI-38): admin at `/payload/admin`, REST API at `/payload/api`, both behind the team login in Caddy (c9-infra). The app now needs its Postgres container to start. Uploads still land on the container filesystem and do not survive a redeploy until R2 storage is connected.
+**Payload is back in routing** (CRI-38): admin at `/payload/admin`, REST API at `/payload/api`, both behind the team login in Caddy (c9-infra). The app now needs its Postgres container to start. Uploads go to R2 (`c9-media`) under a folder per stage, `archive/` in production and `staging/archive/` on staging, because both share the bucket (ADR-0014). Without the `S3_*` variables the CMS refuses uploads.
 
 **Staging exists.** `staging.crimsonc9.com` is behind the team login and deploys **any branch** on a manual workflow dispatch — it is the preview mechanism now that Vercel's per-PR URLs are gone.
 
@@ -36,7 +36,7 @@ Things that could cause real problems if left unresolved, roughly in order of ho
 
 - ~~**`push: NODE_ENV === "development"` is still in `payload.config.ts`.**~~ **Closed 2026-12-27.** It now requires both an explicit `PAYLOAD_DEV_PUSH=true` and a `DATABASE_URI` whose host is loopback, so setting it and forgetting it cannot reach a stage — a stage's host is `db`. Dev push stays available for collection work; it just can no longer be switched on by `NODE_ENV` alone.
 
-- **Media storage is unimplemented.** `@payloadcms/storage-s3` is still not in `package.json`. The target is now Cloudflare R2 rather than Backblaze B2 ([ADR-0012](./adr/0012-cloudflare-r2-media-storage.md)); `media.crimsonc9.com` already exists for the label and the archive gets its own bucket. With Payload dormant there is no upload path at all, so nothing can be lost today. CRI-37.
+- ~~**Media storage is unimplemented.**~~ **Closed 2026-12-27** in code: `src/lib/media-storage.ts`, tested in CI against a stand-in bucket. Still to confirm on staging with the real R2 token.
 
 - **Disk headroom on the Hetzner box.** On 2026-12-17 it was at **13 GB of 19 GB used (74 %)** with ~2 GB RAM available, running eighteen containers and three Postgres instances. The archive adds two more. It fits, but this is now a thing somebody should watch rather than assume, and it is why media goes to object storage rather than local disk.
 
@@ -66,7 +66,7 @@ Known work, not yet done. Not decisions — just things somebody needs to actual
 - **robots.txt and sitemap.xml** — neither exists and the site is public (CRI-8).
 - **Supersede or retire the pre-prototype page concepts.** `CONCEPT_page-homepage.md` describes a compass-navigation homepage that the live landing page is not, and `CONCEPT_page-universal-menu.md` §1 describes a paper lantern that is now a sphere of light. Both are being revisited deliberately rather than patched — see the note at the end of the menu concept.
 - **Backfill names on the three pre-dating entries in `TRAP_LORE.md`**, if whoever hit them wants to claim them. Minor, no rush.
-- **Wire up R2 storage** — install `@payloadcms/storage-s3`, create the bucket `c9-archive-media` with a bucket-scoped token (not an account-wide one), set the CORS `GET` rules for `crimsonc9.com` and `staging.crimsonc9.com`, and set the credentials in each stage's server-side `.env`. [ADR-0012](./adr/0012-cloudflare-r2-media-storage.md); CRI-37. Blocked on Payload returning.
+- **Create the R2 token for the website server** (Object Read & Write, `c9-media` only) and fill in the `S3_*` values in both stage `.env` files.
 - **Write the website's Postgres backup + restore-test scripts and run one actual restore.** Copy `backup-tickets.sh` and `restore-test-tickets.sh` in `c9-infra`. Schedule a restore test twice a year (DB + a sample object from R2).
 - **2FA on the org email**, with recovery codes stored somewhere a second person can reach them. 2FA living only on one phone is still a single point of failure.
 - **Decide what happens to the pre-prototype routes** — `/contact` overlaps the form scoped into `/connect`; `/support` has no clear purpose against current scope; `/imprint` and `/terms` are legally required and need a home in the navigation model; `/dev/*` should not be reachable in production. Listed in `concepts/CONCEPT_site-structure.md` §2.

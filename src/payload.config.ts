@@ -18,6 +18,8 @@ import { UniqueVisitors } from "./collections/UniqueVisitors.ts";
 // Globals
 import { SiteSettings } from "./globals/SiteSettings.ts";
 import { SocialLinks } from "./globals/SocialLinks.ts";
+
+import { mediaStorage } from "./lib/media-storage.ts";
 import { HomepageFeatured } from "./globals/HomepageFeatured.ts";
 
 const filename = fileURLToPath(import.meta.url);
@@ -151,10 +153,8 @@ export default buildConfig({
   // Secret for JWT signing — PAYLOAD_SECRET must be set in environment
   secret: process.env.PAYLOAD_SECRET || "",
 
-  // Uploads still go to the container filesystem, which does not survive a redeploy.
-  // Cloudflare R2 is the target (ADR-0014, bucket `c9-media`, prefix `archive/`) and needs
-  // @payloadcms/storage-s3, which is not installed yet. Nothing uploads today, so nothing
-  // can be lost today — but this must be wired before any editor is let near the admin.
+  // Uploads go to Cloudflare R2, see src/lib/media-storage.ts.
+  plugins: [mediaStorage],
   upload: {
     limits: {
       fileSize: 10_000_000, // 10MB

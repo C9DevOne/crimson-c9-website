@@ -62,7 +62,12 @@ jobs:
           done
           docker exec c9ci-db pg_isready -U website -d website
 
+          docker run -d --rm --name c9ci-s3 --network c9ci -v "$PWD/tests/ci:/ci:ro" \
+            node:26.13.1-alpine node /ci/fake-s3.mjs
+
           docker run -d --rm --name c9ci-app --network c9ci \
+            -e S3_ENDPOINT=http://c9ci-s3:9000 -e S3_BUCKET=c9-media -e S3_PREFIX=ci/archive \
+            -e S3_ACCESS_KEY_ID=ci -e S3_SECRET_ACCESS_KEY=ci-throwaway \
             -e DATABASE_URI=postgres://website:ci@c9ci-db:5432/website \
             -e PAYLOAD_SECRET=ci-throwaway-never-used-anywhere-real \
             -e NEXT_PUBLIC_SERVER_URL=http://localhost:3000 \
@@ -106,10 +111,12 @@ jobs:
           }
           check /payload/api/users/init '"initialized":false'
           check /payload/admin/create-first-user 'create-first-user'
+          docker exec -i c9ci-app node --input-type=module - < tests/ci/cms-smoke.mjs || failed=1
           if [ -n "$failed" ]; then
             docker logs --tail 60 c9ci-app
+            docker logs c9ci-s3
             exit 1
           fi
 
-          docker rm -f c9ci-app c9ci-db >/dev/null
+          docker rm -f c9ci-app c9ci-s3 c9ci-db >/dev/null
           docker network rm c9ci >/dev/null
