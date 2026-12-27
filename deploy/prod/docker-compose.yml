@@ -5,15 +5,26 @@ name: website-prod
 # file are applied by hand:
 #   cd /opt/c9-website && git pull && cd deploy/prod && docker compose up -d
 #
-# No `db` service and no `intern` network, unlike c9-tickets: v1 has no database. Nothing
-# in this stack holds state, so there is nothing here to back up — the only thing a
-# submitted form produces is an email.
+# Data: ./data/postgres — backed up nightly (c9-infra/scripts/backup-website.sh).
+#
+# The `db` service is the website's own Postgres (ADR-0011, CRI-37), not Supabase. It is the
+# same image as the ticket shop and Docmost, so it costs no extra disk. Nothing writes to it
+# yet — Payload is still out of routing until CRI-38 — so today this starts an empty database
+# on purpose: the backup and restore machinery gets proven before there is anything in it to
+# lose, which is the only time that is ever comfortable to do.
 services:
   app:
     image: ghcr.io/c9devone/crimson-c9-website:${IMAGE_TAG:?set IMAGE_TAG in .env}
     container_name: website-prod
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Payload reads DATABASE_URI (not DATABASE_URL — see src/payload.config.ts). Assembled
+      # here rather than written out in .env so the password exists in exactly one place.
+      DATABASE_URI: postgres://website:${POSTGRES_PASSWORD:?}@db:5432/website
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 15s
@@ -23,7 +34,30 @@ services:
     mem_limit: 512m
     networks:
       - web
+      - intern
+
+  db:
+    image: postgres:18.6 # same image as the ticket shop and Docmost → no extra disk
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: website
+      POSTGRES_USER: website
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U website -d website"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 384m
+    # `intern` only: the database is not on `web`, so Caddy cannot reach it and neither can
+    # anything else on the server. No port is published. This is the whole reason ADR-0011
+    # retires Supabase — there is no second, unguarded path to the data the way PostgREST was.
+    networks:
+      - intern
 
 networks:
   web:
     external: true
+  intern:
