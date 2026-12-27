@@ -77,10 +77,24 @@ jobs:
 
           # The health route does not touch the CMS, so ask the CMS itself: a wrong `routes`
           # prefix in payload.config.ts leaves health green while admin and API are dead.
-          docker exec c9ci-app wget -qO- http://127.0.0.1:3000/payload/api/users/init \
-            | grep '"initialized":false'
-          docker exec c9ci-app wget -qO- http://127.0.0.1:3000/payload/admin/create-first-user \
-            | grep 'create-first-user' >/dev/null
+          failed=
+          check() {
+            local path=$1 expected=$2 body
+            body=$(docker exec c9ci-app wget -S -O- "http://127.0.0.1:3000$path" 2>&1) || true
+            if grep -qF -- "$expected" <<<"$body"; then
+              echo "ok: $path"
+            else
+              echo "::error::$path did not answer with $expected"
+              head -c 3000 <<<"$body"
+              failed=1
+            fi
+          }
+          check /payload/api/users/init '"initialized":false'
+          check /payload/admin/create-first-user 'create-first-user'
+          if [ -n "$failed" ]; then
+            docker logs --tail 60 c9ci-app
+            exit 1
+          fi
 
           docker rm -f c9ci-app c9ci-db >/dev/null
           docker network rm c9ci >/dev/null
