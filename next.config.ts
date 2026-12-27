@@ -21,12 +21,11 @@ const nextConfig: NextConfig = {
   // what `Cannot find package '/app/node_modules/payload/index.js'` was telling us.
   //
   // This is the mechanism Next documents for exactly this situation, not a workaround.
-  serverExternalPackages: [
-    "payload",
-    "@payloadcms/db-postgres",
-    "@payloadcms/richtext-lexical",
-    "sharp",
-  ],
+  // NOT @payloadcms/richtext-lexical: externalising it breaks the build, because the admin
+  // route pulls its /rsc subpath, which imports react-image-crop's stylesheet, and Node
+  // cannot load a .css file — ERR_UNKNOWN_FILE_EXTENSION while collecting page data. It has
+  // to stay bundled, and it is copied in whole below instead.
+  serverExternalPackages: ["payload", "@payloadcms/db-postgres", "sharp"],
 
   // The key is a glob matched against the route path, NOT a literal route name. An optional
   // catch-all like `/payload/admin/[[...segments]]` is full of characters picomatch treats as
@@ -38,6 +37,15 @@ const nextConfig: NextConfig = {
     "/**": [
       "./migrations/**/*",
       "./scripts/migrate.mjs",
+      // Copied as a whole package rather than externalised, for the reason above: the build
+      // needs it bundled, while scripts/migrate.mjs needs a resolvable `@payloadcms/richtext-
+      // lexical` at runtime because payload.config.ts calls lexicalEditor(). Both at once is
+      // the only arrangement that satisfies the build and the migration. ~13 MB.
+      //
+      // Safe because the config's server entry does not touch CSS — verified locally, where
+      // `payload migrate --disable-transpile` loads this exact graph under plain Node and
+      // gets all the way to the database connection.
+      "./node_modules/@payloadcms/richtext-lexical/**/*",
       "./src/payload.config.ts",
       "./src/collections/**/*",
       "./src/globals/**/*",
