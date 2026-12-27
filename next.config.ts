@@ -1,3 +1,4 @@
+import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -9,8 +10,36 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   cacheComponents: true,
 
+  // `payload migrate` runs inside the container on start, and it needs the real source
+  // files: the config graph is bundled into chunks by the build, but the CLI loads
+  // `payload.config.ts` from disk. Next traces only what the server needs at request time,
+  // so these have to be named explicitly or the slim final image cannot migrate.
+  outputFileTracingIncludes: {
+    "/payload/admin/[[...segments]]": [
+      "./migrations/**/*",
+      "./src/payload.config.ts",
+      "./src/collections/**/*",
+      "./src/globals/**/*",
+      "./src/access/**/*",
+      "./src/lib/email.ts",
+      "./src/payload-types.ts",
+    ],
+  },
+
   // allow local dev from network (phone)
   allowedDevOrigins: ["192.168.178.*"],
+
+  // The admin and Payload's REST API never belong in a search index. Caddy sets this too
+  // for the whole staging host; doing it here as well means it holds even if the proxy
+  // config lags behind a deploy, and it covers /payload/api, which Caddy's rule does not.
+  async headers() {
+    return [
+      {
+        source: "/payload/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
+  },
 
   images: {
     dangerouslyAllowLocalIP: true,
@@ -44,9 +73,8 @@ const nextConfig: NextConfig = {
 };
 
 /**
- * `withPayload()` was removed when the CMS was decoupled for v1 — it only exists to wire
- * Payload's admin routes and bundler aliases into the Next build, and there are no Payload
- * routes to wire while `src/app/_payload` sits outside routing. The dependency is still
- * installed, so restoring this is one import and one wrapper.
+ * Wires Payload's admin routes and bundler aliases into the Next build. Removed when the
+ * CMS was decoupled for v1 (CRI-19) and restored here, now that `src/app/payload` is back
+ * inside routing.
  */
-export default nextConfig;
+export default withPayload(nextConfig);
