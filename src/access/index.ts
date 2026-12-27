@@ -1,5 +1,5 @@
 import type { Access, FieldAccess } from "payload";
-import type { User } from "../payload-types";
+import type { User } from "../payload-types.ts";
 
 const checkAdmin = (user: User | null | undefined) => Boolean(user && user.role === "admin");
 const checkAdminOrEditor = (user: User | null | undefined) =>

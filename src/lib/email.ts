@@ -20,7 +20,7 @@
  * and a second place to look when mail does not arrive — for the one email this file sends.
  */
 
-import { sendViaZeptoMail } from "./zeptomail";
+import { sendViaZeptoMail } from "./zeptomail.ts";
 
 /** Where enquiries are sent. Overridable so a staging deploy can route mail elsewhere. */
 const NOTIFY = process.env.C9_NOTIFY_EMAIL || "hello@crimsonc9.com";

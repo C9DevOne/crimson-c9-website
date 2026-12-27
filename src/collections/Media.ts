@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { isAnyUser } from "../access";
+import { isAnyUser } from "../access/index.ts";
 
 export const Media: CollectionConfig = {
   slug: "media",

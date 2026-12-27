@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { isAdmin } from "../access";
+import { isAdmin } from "../access/index.ts";
 
 export const UniqueVisitors: CollectionConfig = {
   slug: "unique-visitors",

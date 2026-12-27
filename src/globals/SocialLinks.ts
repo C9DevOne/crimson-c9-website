@@ -1,5 +1,5 @@
 import type { GlobalConfig } from "payload";
-import { isAdminOrEditor } from "../access";
+import { isAdminOrEditor } from "../access/index.ts";
 
 export const SocialLinks: GlobalConfig = {
   slug: "social-links",

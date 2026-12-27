@@ -60,6 +60,18 @@ A running list of mistakes, pitfalls, and "how tf did that just happen" moments 
 
 ---
 
+### The same `payload migrate` crash, three Node majors later
+
+**What happened:** `payload migrate` on Node 26 fails with `ERR_REQUIRE_ASYNC_MODULE` — the exact error the Node 20 pin above was added to fix. The pin expired, nobody re-ran the command (Payload had been out of routing since CRI-19), and the breakage sat there undetected for months. Confirmed on 2026-12-27 on Node v26.7.0: `@payloadcms/richtext-lexical/dist/index.js` has a top-level await, and Payload's CLI loads `payload.config.ts` through tsx's **CommonJS** require hook, so `require()` meets an async ESM graph and throws.
+
+**Why it's a trap:** The CMS not being in routing meant nothing exercised the migration path, so the one command that absolutely must work on deploy day was the one command nobody could see was broken. A pinned-and-expired workaround leaves no trace of its own expiry.
+
+**Do this instead:** `payload migrate --disable-transpile` — already wired into `npm run migrate`. The flag skips tsx entirely and lets **Node 26 strip the types itself**, which loads the config as ESM, where top-level await is simply legal. This needs every relative import in the config graph to carry an explicit extension (`./collections/Users.ts`, `../access/index.ts`), because native ESM does not guess extensions or resolve directory imports — hence `allowImportingTsExtensions` in `tsconfig.json`. `--use-swc` gets as far but no further; registering tsx as an ESM loader (`NODE_OPTIONS=--import tsx/esm`) does not help, because the CLI still requires the config.
+
+Worth knowing: this is a fix in the right direction rather than another dated pin. It removes a transpiler from the path instead of freezing a version, so the next Node major is less likely to take it out again.
+
+---
+
 ### `npm run dev` rewriting a shared database's schema
 
 **What happened:** `payload_migrations` on the shared database contains one row: `name: dev`, `batch: -1`. That's Payload's marker for a schema built by **dev push**, not by a migration. `payload.config.ts` sets `push: process.env.NODE_ENV === "development"`, so running `npm run dev` against that `DATABASE_URI` let Payload alter the live schema directly — no migration file, no prompt, no record beyond that single row.

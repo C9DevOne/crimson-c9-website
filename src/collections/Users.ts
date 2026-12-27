@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { isAdmin, isAdminFieldLevel } from "../access";
+import { isAdmin, isAdminFieldLevel } from "../access/index.ts";
 
 export const Users: CollectionConfig = {
   slug: "users",

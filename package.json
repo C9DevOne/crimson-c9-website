@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "migrate": "payload migrate"
+    "migrate": "payload migrate --disable-transpile"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.86.0",
