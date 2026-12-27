@@ -18,6 +18,12 @@ export async function register() {
     return;
   }
 
+  // `prodMigrations` only applies in production, so there is nothing to force in development —
+  // and doing it anyway would make `npm run dev` need a database just to show the landing page.
+  if (process.env.NODE_ENV !== "production") {
+    return;
+  }
+
   const [{ getPayload }, { default: config }] = await Promise.all([
     import("payload"),
     import("@payload-config"),
