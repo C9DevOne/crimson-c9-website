@@ -1,5 +1,7 @@
 import config from "@payload-config";
 import "@payloadcms/next/css";
+import "payload-theme/styles.css";
+import "./admin.css";
 import type { ServerFunctionClient } from "payload";
 import { handleServerFunctions, RootLayout } from "@payloadcms/next/layouts";
 import React from "react";

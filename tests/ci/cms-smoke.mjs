@@ -59,9 +59,21 @@ const second = { email: "second@example.com", password: user.password };
 await call("POST", "/users/first-register", { json: second, expect: 403 });
 const { token } = await call("POST", "/users/login", { json: user });
 
-const event = { title: "CI", slug: "ci", date: "2026-12-31T20:00:00.000Z", status: "upcoming" };
+// A name and a date are all an editor has to enter; the CMS works out the rest.
+const event = { title: "Frühlingsfest @ Café", date: "2024-03-20T20:00:00.000Z" };
 const created = await call("POST", "/events", { token, json: event, expect: 201 });
-assert.equal((await call("GET", `/events/${created.doc.id}`, { token })).title, "CI");
+assert.equal(created.doc.slug, "fruehlingsfest-cafe");
+assert.equal(created.doc.status, "past");
+const next = { ...event, date: "2099-03-20T20:00:00.000Z" };
+const repeated = await call("POST", "/events", { token, json: next, expect: 201 });
+assert.equal(repeated.doc.slug, "fruehlingsfest-cafe-2099-03-20");
+assert.equal(repeated.doc.status, "upcoming");
+const cancel = { status: "cancelled", ticketUrl: "" };
+const cancelled = await call("PATCH", `/events/${repeated.doc.id}`, { token, json: cancel });
+assert.equal(cancelled.doc.status, "cancelled");
+assert.equal(cancelled.doc.slug, repeated.doc.slug);
+const badLink = { ticketUrl: "tickets" };
+await call("PATCH", `/events/${created.doc.id}`, { token, json: badLink, expect: 400 });
 
 await call("POST", "/media", { form: upload(), expect: 403 });
 const { doc } = await call("POST", "/media", { token, form: upload(), expect: 201 });
@@ -79,6 +91,11 @@ const again = await call("POST", "/media", { token, form: upload(), expect: 201 
 assert.notEqual(again.doc.filename, doc.filename);
 await call("DELETE", `/media/${again.doc.id}`, { token });
 console.log("ok: a second upload of the same name does not replace the first");
+
+// The way an editor adds a cover: the event keeps pointing at the image after a reload.
+await call("PATCH", `/events/${created.doc.id}`, { token, json: { coverImage: doc.id } });
+const withCover = await call("GET", `/events/${created.doc.id}?depth=1`, { token });
+assert.equal(withCover.coverImage.url, doc.url);
 
 const renamed = { alt: "CI 2", prefix: "releases" };
 const updated = await call("PATCH", `/media/${doc.id}`, { token, json: renamed });

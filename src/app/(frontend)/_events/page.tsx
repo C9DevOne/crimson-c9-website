@@ -24,7 +24,7 @@ export default async function EventsPage() {
     return {
       id: event.id,
       title: event.title,
-      slug: event.slug,
+      slug: event.slug ?? "",
       status: event.status,
       date: event.date,
       venue: event.venue || "TBA",

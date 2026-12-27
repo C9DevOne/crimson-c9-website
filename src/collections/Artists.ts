@@ -3,7 +3,12 @@ import { isAdminOrEditor, isAdminOrEditorFieldLevel } from "../access/index.ts";
 
 export const Artists: CollectionConfig = {
   slug: "artists",
+  labels: {
+    singular: { de: "Artist", en: "Artist" },
+    plural: { de: "Artists", en: "Artists" },
+  },
   admin: {
+    group: { de: "Inhalte", en: "Content" },
     useAsTitle: "name",
     defaultColumns: ["name", "role", "status", "publishedAt"],
     description:
