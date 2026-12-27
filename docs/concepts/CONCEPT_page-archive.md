@@ -83,7 +83,7 @@ The privacy section says we use no third-party trackers or cookies. Two things f
 ## 6. Infrastructure
 
 - **Database:** the website's own Postgres container, one per stage, on the `intern` network. `ADR-0011`, supersedes the Supabase decision. This is the feature that brings Payload back out of dormancy — see CRI-38.
-- **Media:** Cloudflare R2, bucket `c9-archive-media`, served through `media.crimsonc9.com`. `ADR-0012`, supersedes the Backblaze B2 decision.
+- **Media:** Cloudflare R2, bucket `c9-media` under the `archive/` prefix, served through `cdn.crimsonc9.com`. `ADR-0014`, supersedes `ADR-0012`. The bucket, domain, CORS policy and hotlink rule are live as of 2026-12-26; only the server's API token and the Payload storage adapter are outstanding.
 - **Admin access:** Payload's admin behind Authelia, with Payload's own `Users` login on top. The `crimsonc9.com` Caddy block currently imports no login at all, unlike `staging.crimsonc9.com`, so it needs its own path block.
 
 ## 7. Open questions

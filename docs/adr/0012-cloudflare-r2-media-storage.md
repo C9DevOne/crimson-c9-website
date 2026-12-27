@@ -1,6 +1,6 @@
 # ADR-0012: Cloudflare R2 for Media Storage (Supersedes ADR-0004)
 
-**Status:** Accepted
+**Status:** Superseded by ADR-0014
 **Date:** 2026-12-17
 **Deciders:** Aaron
 
