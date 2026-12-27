@@ -48,7 +48,7 @@ jobs:
             -e DATABASE_URI=postgres://website:ci@c9ci-db:5432/website \
             -e PAYLOAD_SECRET=ci-throwaway-never-used-anywhere-real \
             crimson-c9-website:ci \
-            node node_modules/payload/bin.js migrate --disable-transpile
+            node scripts/migrate.mjs
           # Exit code 0 is not enough — assert the migration actually recorded itself, so a
           # future no-op cannot pass silently.
           docker exec c9ci-db psql -U website -d website -tAc \

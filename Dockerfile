@@ -35,6 +35,6 @@ EXPOSE 3000
 # copies a hand-written db/migrate.mjs and plain SQL into this stage. Payload's migrations
 # are TypeScript needing the Payload runtime, so instead the runtime arrives via Next's
 # standalone trace (the admin route imports payload) and the source files via the explicit
-# includes. `--disable-transpile` is load-bearing: without it this crashes on Node 26 with
-# ERR_REQUIRE_ASYNC_MODULE. See docs/TRAP_LORE.md.
-CMD ["sh", "-c", "node node_modules/payload/bin.js migrate --disable-transpile && exec node server.js"]
+# includes. scripts/migrate.mjs calls what `payload migrate` calls rather than shelling out
+# to the CLI, whose own files the trace leaves out — see the comment in that file.
+CMD ["sh", "-c", "node scripts/migrate.mjs && exec node server.js"]

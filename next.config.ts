@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/payload/admin/[[...segments]]": [
       "./migrations/**/*",
+      "./scripts/migrate.mjs",
       "./src/payload.config.ts",
       "./src/collections/**/*",
       "./src/globals/**/*",
