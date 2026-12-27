@@ -1,6 +1,7 @@
 import * as migration_20260716_215159_initial_schema from "./20260716_215159_initial_schema";
 import * as migration_20261227_163927_sync_collections from "./20261227_163927_sync_collections";
 import * as migration_20261227_165050_media_prefix from "./20261227_165050_media_prefix";
+import * as migration_20261227_233321_payload_3_97 from "./20261227_233321_payload_3_97";
 
 export const migrations = [
   {
@@ -17,5 +18,10 @@ export const migrations = [
     up: migration_20261227_165050_media_prefix.up,
     down: migration_20261227_165050_media_prefix.down,
     name: "20261227_165050_media_prefix",
+  },
+  {
+    up: migration_20261227_233321_payload_3_97.up,
+    down: migration_20261227_233321_payload_3_97.down,
+    name: "20261227_233321_payload_3_97",
   },
 ];
