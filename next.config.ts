@@ -14,6 +14,20 @@ const nextConfig: NextConfig = {
   // files: the config graph is bundled into chunks by the build, but the CLI loads
   // `payload.config.ts` from disk. Next traces only what the server needs at request time,
   // so these have to be named explicitly or the slim final image cannot migrate.
+  // Keeps these out of the server bundle so Node `require`s them at runtime, which is what
+  // makes the trace put REAL packages in the image instead of the loose files the bundler
+  // happened to reach. scripts/migrate.mjs imports `payload` by name, and a bare specifier
+  // needs a package with a resolvable entry point — bundled fragments have none, which is
+  // what `Cannot find package '/app/node_modules/payload/index.js'` was telling us.
+  //
+  // This is the mechanism Next documents for exactly this situation, not a workaround.
+  serverExternalPackages: [
+    "payload",
+    "@payloadcms/db-postgres",
+    "@payloadcms/richtext-lexical",
+    "sharp",
+  ],
+
   // The key is a glob matched against the route path, NOT a literal route name. An optional
   // catch-all like `/payload/admin/[[...segments]]` is full of characters picomatch treats as
   // syntax, and an unescaped one silently matches nothing — the include is simply ignored and
