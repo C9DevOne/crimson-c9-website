@@ -7,12 +7,26 @@ name: website-staging
 #
 # This is where a branch goes to be looked at before it is merged: Actions → Deploy → Run
 # workflow, pick the branch, stage "staging". Prod gets main automatically once CI is green.
+#
+# Data: ./data/postgres — deliberately NOT backed up. This database holds test content only,
+# and a staging restore is `docker compose down -v` followed by a fresh migrate. If something
+# here is worth keeping, it is in the wrong environment.
+#
+# Its own container and its own data directory, so prod and staging never share a database.
+# That separation is half of why ADR-0011 moved off Supabase, where one database served every
+# environment at once and `npm run dev` could alter the live schema.
 services:
   app:
     image: ghcr.io/c9devone/crimson-c9-website:${IMAGE_TAG:?set IMAGE_TAG in .env}
     container_name: website-staging
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Payload reads DATABASE_URI (not DATABASE_URL — see src/payload.config.ts).
+      DATABASE_URI: postgres://website:${POSTGRES_PASSWORD:?}@db:5432/website
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 15s
@@ -24,7 +38,28 @@ services:
     mem_limit: 384m
     networks:
       - web
+      - intern
+
+  db:
+    image: postgres:18.6 # same image as the ticket shop and Docmost → no extra disk
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: website
+      POSTGRES_USER: website
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U website -d website"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Smallest of the four Postgres containers on this box. Test content only.
+    mem_limit: 256m
+    networks:
+      - intern
 
 networks:
   web:
     external: true
+  intern:
