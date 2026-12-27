@@ -87,6 +87,10 @@ export default buildConfig({
 
   // Admin panel configuration
   admin: {
+    importMap: {
+      // Payload looks for the folder `(payload)`; ours is a real path segment, `payload`.
+      importMapFile: path.resolve(dirname, "app/payload/admin/importMap.js"),
+    },
     user: "users",
     meta: {
       titleSuffix: "— CrimsonC9 CMS",

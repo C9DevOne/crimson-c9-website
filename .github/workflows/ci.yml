@@ -34,6 +34,20 @@ jobs:
             git status --porcelain migrations
             exit 1
           fi
+      # A plugin's admin component that is missing from this file renders as nothing, and takes
+      # the page around it along: a blank admin that still answers 200.
+      - name: Admin import map is current
+        env:
+          DATABASE_URI: postgres://unused:unused@127.0.0.1:1/unused
+          PAYLOAD_SECRET: ci-throwaway-never-used-anywhere-real
+          NODE_ENV: production
+        run: |
+          npx payload generate:importmap --disable-transpile </dev/null
+          npx prettier --write src/app/payload/admin/importMap.js >/dev/null
+          if ! git diff --exit-code src/app/payload/admin/importMap.js; then
+            echo "::error::import map is stale: run npx payload generate:importmap --disable-transpile, then format"
+            exit 1
+          fi
       - run: npm run build
       # Builds the real image. A Dockerfile that drifts from the app is otherwise only
       # discovered at deploy time, when it is a production outage instead of a red check.
@@ -110,7 +124,12 @@ jobs:
             fi
           }
           check /payload/api/users/init '"initialized":false'
-          check /payload/admin/create-first-user 'create-first-user'
+          # The form itself, not the page name: a blank page still carries its own URL.
+          check /payload/admin/create-first-user '</form>'
+          if docker logs c9ci-app 2>&1 | grep -F 'not found in importMap'; then
+            echo "::error::an admin component is missing from the import map"
+            failed=1
+          fi
           docker exec -i c9ci-app node --input-type=module - < tests/ci/cms-smoke.mjs || failed=1
           if [ -n "$failed" ]; then
             docker logs --tail 60 c9ci-app

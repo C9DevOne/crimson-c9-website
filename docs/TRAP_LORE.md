@@ -164,7 +164,7 @@ building — reading the installed package's own source counts, and is often fas
 ## A healthy container says nothing about the CMS
 
 **2026-12-27.** With migrations finally running at startup, CI was green and the CMS was still
-completely broken, three times over. `/api/health` never touches Payload, so none of it showed:
+completely broken, four times over. `/api/health` never touches Payload, so none of it showed:
 
 1. **Wrong prefix.** The folder used to be the route group `(payload)`, which is not part of the
    URL. As plain `payload` everything moved under `/payload`, while Payload still assumed
@@ -174,8 +174,16 @@ completely broken, three times over. `/api/health` never touches Payload, so non
 3. **Missing migration.** The collections had moved on since July without one, so the first
    query failed with `column users.role does not exist`.
 
-**What catches it now:** CI calls the CMS API and renders an admin page in the real image, and
-fails when a schema change has no migration.
+4. **Blank admin.** Adding the S3 plugin left `src/app/payload/admin/importMap.js` without its
+   component. The plugin wraps the whole admin, a missing component renders as nothing, so the
+   page was white with a 200. CI passed because it looked for the page's name, which a blank
+   page still contains in its URL; it was found by a person opening staging.
+
+**What catches it now:** CI calls the CMS API, looks for the actual form on an admin page in the
+real image, and fails when a schema change has no migration or the import map is stale.
+
+**After adding a plugin or an admin component:** run
+`npx payload generate:importmap --disable-transpile`, then format.
 
 **When creating a migration:** run `npx payload migrate:create <name> --disable-transpile`, then
 change the generated import to `type MigrateUpArgs, type MigrateDownArgs`. Node strips types
