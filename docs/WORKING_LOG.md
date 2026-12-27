@@ -16,7 +16,7 @@ The page is hero → upcoming events → channels → contact. The hero sets "Ch
 
 `/imprint` and `/terms` are live and legally required. The Impressum carries real publisher details (see below). Everything else — `/about`, `/artists`, `/connect`, `/contact`, `/events`, `/music`, `/support` — stays disabled under Next's `_`-prefix convention, and `proxy.ts` redirects anything unlisted to `/` in production.
 
-**Payload is dormant, not deleted.** `src/app/_payload` is out of routing, `withPayload()` is off, and nothing connects to Postgres. Collections, access rules, generated types and the initial migration are all untouched; it comes back with the artist page.
+**Payload is back in routing** (CRI-38): admin at `/payload/admin`, REST API at `/payload/api`, both behind the team login in Caddy (c9-infra). The app now needs its Postgres container to start. Uploads still land on the container filesystem and do not survive a redeploy until R2 storage is connected.
 
 **Staging exists.** `staging.crimsonc9.com` is behind the team login and deploys **any branch** on a manual workflow dispatch — it is the preview mechanism now that Vercel's per-PR URLs are gone.
 
@@ -28,11 +28,13 @@ Things that could cause real problems if left unresolved, roughly in order of ho
 
 > **The Supabase-era database risks are closed, not deferred.** On 2026-12-17 the database decision moved to the website's own Postgres container ([ADR-0011](./adr/0011-self-hosted-postgres-container.md)). The RLS exposure, the single shared database and the broken migration history were all Supabase-specific and leave with it — a new, empty database per stage has none of them. What follows is what is actually still open.
 
-- **`payload migrate` has never run in CI and is untested on Node 26.** It previously failed on Vercel with `ERR_REQUIRE_ASYNC_MODULE`: the Payload CLI loads `payload.config.ts` through `tsx`, which `require()`s it, while `@payloadcms/richtext-lexical` is ESM with top-level await, which Node refuses to `require()` from 22.12 on.
+- ~~**`payload migrate` has never run in CI and is untested on Node 26.**~~ **Closed 2026-12-27.** It was not merely untested — it was _broken_, with exactly the predicted `ERR_REQUIRE_ASYNC_MODULE`, and had been for as long as Node 20's pin had been expired. Nothing noticed because the CMS was out of routing, so no check ever executed it.
 
-  Vercel is gone and the project pins Node 26.13.1 everywhere, so the old framing no longer applies — but nothing has verified that `payload migrate` works on 26 either, and the Dockerfile has no migrate step. The tickets image runs its migration as the container's first command and is the pattern to copy. Now tracked on CRI-38; verify on staging before prod.
+  Fixed twice over. `payload migrate --disable-transpile` makes the CLI work locally, by dropping tsx from the path so Node 26 strips the types itself; that needs explicit `.ts` extensions across the config graph (see [TRAP_LORE](./TRAP_LORE.md)). The container does not use the CLI at all — the Postgres adapter's `prodMigrations` applies the migrations while Payload initialises, and `src/instrumentation.ts` forces that initialisation before the server accepts requests. CI starts the real image against a real Postgres, waits for healthy, and asserts the row lands in `payload_migrations`, so this cannot regress unseen again.
 
-- **`push: NODE_ENV === "development"` is still in `payload.config.ts`.** Against a shared database this is what let `npm run dev` alter the live schema with no migration and no prompt, and it is what broke the migration history the first time. With per-stage containers it is far less dangerous, but it should come out or be gated on a local-only database rather than left to discipline. CRI-38.
+  One correction worth keeping: "the tickets image … is the pattern to copy" was wrong. c9-tickets copies a hand-written `db/migrate.mjs` and plain SQL into its slim final stage; Payload's migrations are TypeScript needing the Payload runtime, which a slim stage has no `node_modules` for. Trying to reconstruct that tree file by file cost five CI rounds and got nowhere — the record is in TRAP*LORE. `prodMigrations` sidesteps it entirely by having the config \_import* the migrations, so the build carries them in.
+
+- ~~**`push: NODE_ENV === "development"` is still in `payload.config.ts`.**~~ **Closed 2026-12-27.** It now requires both an explicit `PAYLOAD_DEV_PUSH=true` and a `DATABASE_URI` whose host is loopback, so setting it and forgetting it cannot reach a stage — a stage's host is `db`. Dev push stays available for collection work; it just can no longer be switched on by `NODE_ENV` alone.
 
 - **Media storage is unimplemented.** `@payloadcms/storage-s3` is still not in `package.json`. The target is now Cloudflare R2 rather than Backblaze B2 ([ADR-0012](./adr/0012-cloudflare-r2-media-storage.md)); `media.crimsonc9.com` already exists for the label and the archive gets its own bucket. With Payload dormant there is no upload path at all, so nothing can be lost today. CRI-37.
 

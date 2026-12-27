@@ -38,6 +38,14 @@ if (process.env.NODE_ENV !== "production") {
   }
 }
 
+// Imported rather than read from disk, so the build carries the migrations into the
+// standalone image. Only inside Next, though: `payload migrate:create` rewrites
+// migrations/index.ts without file extensions every time. The bundler resolves those, but the
+// Payload CLI loads this file with plain Node, which does not, and it reads the folder itself.
+const prodMigrations = process.env.NEXT_RUNTIME
+  ? (await import("../migrations/index.ts")).migrations
+  : undefined;
+
 // The canonical server URL. Set per stage in the server-side .env — prod and staging are
 // different hostnames and Payload uses this for CORS, email links and media URLs, so it
 // cannot be inferred. Falls back to localhost for dev.
@@ -65,6 +73,15 @@ export default buildConfig({
 
   // Canonical URL — required for CORS, email links, and media URLs to work in production
   serverURL,
+
+  // Must match the folder, src/app/payload. Payload's defaults are /admin and /api; without
+  // this the admin links to pages that do not exist and every REST call answers 404. One
+  // shared prefix also lets the proxy put the team login in front of the whole CMS with a
+  // single rule, while the site's own public /api/* routes stay open.
+  routes: {
+    admin: "/payload/admin",
+    api: "/payload/api",
+  },
 
   // Admin panel configuration
   admin: {
@@ -113,6 +130,17 @@ export default buildConfig({
     // So it now takes two deliberate things: opting in by name, and a database that is
     // demonstrably local. NODE_ENV alone can no longer switch it on.
     push: process.env.PAYLOAD_DEV_PUSH === "true" && isLocalDatabase(),
+
+    // Applies pending migrations while Payload connects, and only when NODE_ENV is
+    // production (@payloadcms/db-postgres/dist/connect.js). This is how the container
+    // migrates: no `payload migrate`, no CLI in the image, no second image.
+    //
+    // On its own this would run lazily, on the first request that touches Payload — the
+    // container would already be healthy, and a broken migration would surface as a 500
+    // instead of a failed deploy. src/instrumentation.ts is what prevents that: it forces
+    // initialisation at startup, before the server accepts requests, so a failure still
+    // costs nothing more than a rollback to PREV.
+    prodMigrations,
   }),
 
   // TypeScript type generation output

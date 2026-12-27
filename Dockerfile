@@ -24,8 +24,22 @@ ENV NODE_ENV=production \
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
+# sharp's native binary dlopens libvips from a SIBLING package at runtime. That is not a
+# static import, so Next's tracing cannot see it and copies the .node file without the
+# library it needs — ERR_DLOPEN_FAILED: libvips-cpp.so.8.18.3. Copying @img wholesale from
+# the build stage brings both halves, matched by version and by libc.
+#
+# This was broken before this commit and simply never ran: nothing in the container loaded
+# the Payload config, so sharp was never dlopened. It would have failed on the first image
+# upload instead. src/instrumentation.ts is what turned it into a startup failure, which is
+# where a missing native library belongs.
+COPY --from=build /app/node_modules/@img ./node_modules/@img
 USER node
 EXPOSE 3000
-# No migrate step, unlike c9-tickets: v1 has no database (see the Payload decoupling in
-# commit 2145367). When Payload returns this becomes `payload migrate && exec node server.js`.
+# Just the server. Migrations are not a separate command: the Postgres adapter's
+# `prodMigrations` applies them while Payload initialises, and src/instrumentation.ts forces
+# that initialisation at startup, before the server accepts a single request. A failed
+# migration therefore still means the container never gets healthy and deploy.sh rolls back
+# to PREV -- same guarantee as a migrate-then-start command, without needing Payload's CLI
+# and its dependency tree inside this slim stage. See docs/TRAP_LORE.md.
 CMD ["node", "server.js"]

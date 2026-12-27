@@ -20,8 +20,96 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      # Compares the collections with the newest migration snapshot; needs no database. A field
+      # without a migration builds and starts fine, then fails on the first query in production.
+      - name: Every schema change has a migration
+        env:
+          DATABASE_URI: postgres://unused:unused@127.0.0.1:1/unused
+          PAYLOAD_SECRET: ci-throwaway-never-used-anywhere-real
+          NODE_ENV: production
+        run: |
+          npx payload migrate:create ci_drift --skip-empty --disable-transpile </dev/null
+          if [ -n "$(git status --porcelain migrations)" ]; then
+            echo "::error::collections changed without a migration: run npx payload migrate:create <name> --disable-transpile"
+            git status --porcelain migrations
+            exit 1
+          fi
       - run: npm run build
       # Builds the real image. A Dockerfile that drifts from the app is otherwise only
       # discovered at deploy time, when it is a production outage instead of a red check.
       - name: Docker image builds
         run: docker build -q -t crimson-c9-website:ci . >/dev/null
+
+      # Starts the real image against a real Postgres and waits for it to report healthy.
+      # This is the deploy path end to end, not an approximation of it: same CMD, same
+      # healthcheck target, and the migration applies through `prodMigrations` during the
+      # startup that src/instrumentation.ts forces.
+      #
+      # It exists because the opposite was true for months: `payload migrate` was broken on
+      # Node 26 and nothing noticed, because the CMS was out of routing and no check ever
+      # executed it (docs/TRAP_LORE.md). A green build proves the app compiles; only this
+      # proves it can reach a schema and come up.
+      - name: Migration applies on container start
+        run: |
+          set -euo pipefail
+          docker network create c9ci
+          docker run -d --rm --name c9ci-db --network c9ci \
+            -e POSTGRES_USER=website -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=website \
+            postgres:18.6
+          for _ in $(seq 1 30); do
+            docker exec c9ci-db pg_isready -U website -d website >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec c9ci-db pg_isready -U website -d website
+
+          docker run -d --rm --name c9ci-app --network c9ci \
+            -e DATABASE_URI=postgres://website:ci@c9ci-db:5432/website \
+            -e PAYLOAD_SECRET=ci-throwaway-never-used-anywhere-real \
+            -e NEXT_PUBLIC_SERVER_URL=http://localhost:3000 \
+            crimson-c9-website:ci
+
+          healthy=
+          for _ in $(seq 1 45); do
+            if docker exec c9ci-app wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          docker logs c9ci-app
+          if [ -z "$healthy" ]; then
+            echo "::error::container never became healthy — see the log above"
+            exit 1
+          fi
+
+          # Healthy alone is not enough: assert the migration actually recorded itself, so a
+          # silent no-op cannot pass.
+          docker exec c9ci-db psql -U website -d website -tAc \
+            'select name, batch from payload_migrations order by name'
+          docker exec c9ci-db psql -U website -d website -tAc \
+            'select name from payload_migrations' | sort > /tmp/applied
+          ls migrations/2*.ts | xargs -n1 basename -s .ts | sort | diff - /tmp/applied
+
+          # The health route does not touch the CMS, so ask the CMS itself: a wrong `routes`
+          # prefix in payload.config.ts leaves health green while admin and API are dead.
+          failed=
+          check() {
+            local path=$1 expected=$2 body
+            body=$(docker exec c9ci-app wget -S -O- "http://127.0.0.1:3000$path" 2>&1) || true
+            if grep -qF -- "$expected" <<<"$body"; then
+              echo "ok: $path"
+            else
+              echo "::error::$path did not answer with $expected"
+              head -c 3000 <<<"$body"
+              failed=1
+            fi
+          }
+          check /payload/api/users/init '"initialized":false'
+          check /payload/admin/create-first-user 'create-first-user'
+          if [ -n "$failed" ]; then
+            docker logs --tail 60 c9ci-app
+            exit 1
+          fi
+
+          docker rm -f c9ci-app c9ci-db >/dev/null
+          docker network rm c9ci >/dev/null
