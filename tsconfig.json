@@ -6,6 +6,10 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    // Lets `tests/*.test.ts` import `../src/lib/x.ts` with the extension Node's own type
+    // stripping requires. Only legal because noEmit is true — nothing is emitted, so there is
+    // no runtime specifier to rewrite.
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
