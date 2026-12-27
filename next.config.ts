@@ -14,8 +14,14 @@ const nextConfig: NextConfig = {
   // files: the config graph is bundled into chunks by the build, but the CLI loads
   // `payload.config.ts` from disk. Next traces only what the server needs at request time,
   // so these have to be named explicitly or the slim final image cannot migrate.
+  // The key is a glob matched against the route path, NOT a literal route name. An optional
+  // catch-all like `/payload/admin/[[...segments]]` is full of characters picomatch treats as
+  // syntax, and an unescaped one silently matches nothing — the include is simply ignored and
+  // the files are missing only once the container runs. `/**` is deliberately the blunt
+  // option: these are a handful of small text files, standalone dedupes them into one tree,
+  // and a key that cannot quietly fail is worth more here than a precise one.
   outputFileTracingIncludes: {
-    "/payload/admin/[[...segments]]": [
+    "/**": [
       "./migrations/**/*",
       "./scripts/migrate.mjs",
       "./src/payload.config.ts",

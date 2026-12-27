@@ -43,6 +43,10 @@ jobs:
             sleep 2
           done
           docker exec c9ci-db pg_isready -U website -d website
+          # Shows what the trace actually put in the image. Printed before the run so a
+          # missing file is visible here instead of being inferred from a stack trace.
+          docker run --rm crimson-c9-website:ci sh -c \
+            'ls -1 /app; echo ---; ls -1 /app/scripts /app/migrations 2>&1; echo ---; ls -1 /app/src 2>&1'
           # Not the container's CMD: that would also start the server and never exit.
           docker run --rm --network c9ci \
             -e DATABASE_URI=postgres://website:ci@c9ci-db:5432/website \
