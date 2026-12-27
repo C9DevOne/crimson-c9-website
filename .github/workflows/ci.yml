@@ -124,8 +124,9 @@ jobs:
             fi
           }
           check /payload/api/users/init '"initialized":false'
-          # The form itself, not the page name: a blank page still carries its own URL.
-          check /payload/admin/create-first-user '</form>'
+          # Proves the route answers, not that anything is visible: Payload draws the admin in
+          # the browser, so a blank page has the same HTML. The log below tells them apart.
+          check /payload/admin/create-first-user 'create-first-user'
           if docker logs c9ci-app 2>&1 | grep -F 'not found in importMap'; then
             echo "::error::an admin component is missing from the import map"
             failed=1

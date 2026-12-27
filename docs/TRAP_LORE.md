@@ -176,11 +176,12 @@ completely broken, four times over. `/api/health` never touches Payload, so none
 
 4. **Blank admin.** Adding the S3 plugin left `src/app/payload/admin/importMap.js` without its
    component. The plugin wraps the whole admin, a missing component renders as nothing, so the
-   page was white with a 200. CI passed because it looked for the page's name, which a blank
-   page still contains in its URL; it was found by a person opening staging.
+   page was white with a 200. The HTML looks the same either way, because Payload draws the
+   admin in the browser, so CI could not see it; a person opening staging did.
 
-**What catches it now:** CI calls the CMS API, looks for the actual form on an admin page in the
-real image, and fails when a schema change has no migration or the import map is stale.
+**What catches it now:** CI calls the CMS API and an admin page in the real image, and fails when
+a schema change has no migration, when the import map is stale, or when the log reports a
+component missing from it. Whether a page _looks_ right still takes a browser.
 
 **After adding a plugin or an admin component:** run
 `npx payload generate:importmap --disable-transpile`, then format.
