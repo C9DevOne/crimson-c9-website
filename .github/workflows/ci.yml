@@ -26,12 +26,16 @@ jobs:
       - name: Docker image builds
         run: docker build -q -t crimson-c9-website:ci . >/dev/null
 
-      # Runs the migration the way the container runs it on start, inside that exact image,
-      # against a real Postgres. This exists because the opposite was true for months:
-      # `payload migrate` was broken on Node 26 and nothing noticed, because the CMS was out
-      # of routing and no check ever executed it (docs/TRAP_LORE.md). A green build proves
-      # the app compiles; only this proves the app can reach a schema.
-      - name: Migration runs inside the built image
+      # Starts the real image against a real Postgres and waits for it to report healthy.
+      # This is the deploy path end to end, not an approximation of it: same CMD, same
+      # healthcheck target, and the migration applies through `prodMigrations` during the
+      # startup that src/instrumentation.ts forces.
+      #
+      # It exists because the opposite was true for months: `payload migrate` was broken on
+      # Node 26 and nothing noticed, because the CMS was out of routing and no check ever
+      # executed it (docs/TRAP_LORE.md). A green build proves the app compiles; only this
+      # proves it can reach a schema and come up.
+      - name: Migration applies on container start
         run: |
           set -euo pipefail
           docker network create c9ci
@@ -43,21 +47,33 @@ jobs:
             sleep 2
           done
           docker exec c9ci-db pg_isready -U website -d website
-          # Shows what the trace actually put in the image. Printed before the run so a
-          # missing file is visible here instead of being inferred from a stack trace.
-          docker run --rm crimson-c9-website:ci sh -c \
-            'ls -1 /app/scripts /app/migrations 2>&1; echo "--- payload als Paket? ---"; ls -1 /app/node_modules/payload/package.json /app/node_modules/payload/index.js 2>&1; du -sh /app/node_modules 2>/dev/null'
-          # Not the container's CMD: that would also start the server and never exit.
-          docker run --rm --network c9ci \
+
+          docker run -d --rm --name c9ci-app --network c9ci \
             -e DATABASE_URI=postgres://website:ci@c9ci-db:5432/website \
             -e PAYLOAD_SECRET=ci-throwaway-never-used-anywhere-real \
-            crimson-c9-website:ci \
-            node scripts/migrate.mjs
-          # Exit code 0 is not enough — assert the migration actually recorded itself, so a
-          # future no-op cannot pass silently.
+            -e NEXT_PUBLIC_SERVER_URL=http://localhost:3000 \
+            crimson-c9-website:ci
+
+          healthy=
+          for _ in $(seq 1 45); do
+            if docker exec c9ci-app wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          docker logs c9ci-app
+          if [ -z "$healthy" ]; then
+            echo "::error::container never became healthy — see the log above"
+            exit 1
+          fi
+
+          # Healthy alone is not enough: assert the migration actually recorded itself, so a
+          # silent no-op cannot pass.
           docker exec c9ci-db psql -U website -d website -tAc \
             'select name, batch from payload_migrations order by name'
           docker exec c9ci-db psql -U website -d website -tAc \
             'select name from payload_migrations' | grep -q 20260716_215159_initial_schema
-          docker rm -f c9ci-db >/dev/null
+
+          docker rm -f c9ci-app c9ci-db >/dev/null
           docker network rm c9ci >/dev/null

@@ -129,3 +129,34 @@ If the Direct and Pooler connection strings ever report a different password len
 ---
 
 _Shit made you go grrr? Add it above — make the trap lore live on._
+
+## Payload's CLI cannot run inside a slim standalone image
+
+**2026-12-27.** Having fixed `payload migrate` on Node 26, the obvious next step was to run it
+as the container's first command, the way c9-tickets runs its own migration. Five CI rounds
+later it still did not work, each round fixing one layer and uncovering the next:
+
+1. `payload/bin.js` missing — Next's tracing collects individual files, not whole packages,
+   and the server never imports the CLI.
+2. The replacement script missing too — the `outputFileTracingIncludes` key is a **glob**, and
+   `/payload/admin/[[...segments]]` is mostly characters picomatch treats as syntax. An
+   unescaped key matches nothing, silently. No warning at build time, no warning at deploy.
+3. `payload/index.js` missing — traced fragments are not a package and have no entry point, so
+   a bare `import … from "payload"` has nothing to resolve.
+4. The build itself broke once `@payloadcms/richtext-lexical` was marked external: the admin
+   route pulls its `/rsc` subpath, which imports a stylesheet, and Node cannot load `.css`.
+5. `@lexical/rich-text` missing — the first of roughly twenty sibling packages.
+
+**The lesson is structural, not incidental.** A standalone image holds a _bundled server_, not
+an installable dependency tree. Payload's own tooling needs the tree. Rebuilding it piece by
+piece is the fat-image option arrived at slowly, and there is no point at which it bottoms out.
+
+**What works instead:** `prodMigrations` on the Postgres adapter. The migrations are _imported
+by the config_, so the build carries them into the image by itself, and Payload applies them
+while it connects — no CLI, no second image, no `node_modules` surgery. Pair it with
+`src/instrumentation.ts`, or the migration runs lazily on the first request instead of at
+startup and a failure stops being a rollback.
+
+**The cheaper lesson:** one web search found `prodMigrations` in under a minute, after forty
+minutes of CI. For anything architectural, look up how the problem is normally solved before
+building — reading the installed package's own source counts, and is often faster still.

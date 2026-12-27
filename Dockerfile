@@ -24,17 +24,12 @@ ENV NODE_ENV=production \
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-# Payload's CLI loads this from disk, not from the bundle. The file is in the image because
-# next.config.ts names it in outputFileTracingIncludes; setting the path explicitly means the
-# CLI never has to guess, which is one less thing to debug at 3am.
-ENV PAYLOAD_CONFIG_PATH=/app/src/payload.config.ts
 USER node
 EXPOSE 3000
-# Migrations first, same shape as c9-tickets: if one fails the container never gets healthy
-# and deploy.sh rolls back to PREV. Note this is NOT the ticket shop's mechanism -- that one
-# copies a hand-written db/migrate.mjs and plain SQL into this stage. Payload's migrations
-# are TypeScript needing the Payload runtime, so instead the runtime arrives via Next's
-# standalone trace (the admin route imports payload) and the source files via the explicit
-# includes. scripts/migrate.mjs calls what `payload migrate` calls rather than shelling out
-# to the CLI, whose own files the trace leaves out — see the comment in that file.
-CMD ["sh", "-c", "node scripts/migrate.mjs && exec node server.js"]
+# Just the server. Migrations are not a separate command: the Postgres adapter's
+# `prodMigrations` applies them while Payload initialises, and src/instrumentation.ts forces
+# that initialisation at startup, before the server accepts a single request. A failed
+# migration therefore still means the container never gets healthy and deploy.sh rolls back
+# to PREV -- same guarantee as a migrate-then-start command, without needing Payload's CLI
+# and its dependency tree inside this slim stage. See docs/TRAP_LORE.md.
+CMD ["node", "server.js"]

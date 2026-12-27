@@ -5,6 +5,11 @@ import sharp from "sharp";
 import path from "path";
 import { fileURLToPath } from "url";
 
+// Imported rather than read from disk at runtime — that is the whole point. The build
+// bundles whatever the config imports, so the migrations travel into the standalone image
+// by themselves and `prodMigrations` below can apply them without Payload's CLI.
+import { migrations } from "../migrations/index.ts";
+
 // Collections
 import { Users } from "./collections/Users.ts";
 import { Artists } from "./collections/Artists.ts";
@@ -113,6 +118,17 @@ export default buildConfig({
     // So it now takes two deliberate things: opting in by name, and a database that is
     // demonstrably local. NODE_ENV alone can no longer switch it on.
     push: process.env.PAYLOAD_DEV_PUSH === "true" && isLocalDatabase(),
+
+    // Applies pending migrations while Payload connects, and only when NODE_ENV is
+    // production (@payloadcms/db-postgres/dist/connect.js). This is how the container
+    // migrates: no `payload migrate`, no CLI in the image, no second image.
+    //
+    // On its own this would run lazily, on the first request that touches Payload — the
+    // container would already be healthy, and a broken migration would surface as a 500
+    // instead of a failed deploy. src/instrumentation.ts is what prevents that: it forces
+    // initialisation at startup, before the server accepts requests, so a failure still
+    // costs nothing more than a rollback to PREV.
+    prodMigrations: migrations,
   }),
 
   // TypeScript type generation output
