@@ -71,6 +71,15 @@ export default buildConfig({
   // Canonical URL — required for CORS, email links, and media URLs to work in production
   serverURL,
 
+  // Must match the folder, src/app/payload. Payload's defaults are /admin and /api; without
+  // this the admin links to pages that do not exist and every REST call answers 404. One
+  // shared prefix also lets the proxy put the team login in front of the whole CMS with a
+  // single rule, while the site's own public /api/* routes stay open.
+  routes: {
+    admin: "/payload/admin",
+    api: "/payload/api",
+  },
+
   // Admin panel configuration
   admin: {
     user: "users",

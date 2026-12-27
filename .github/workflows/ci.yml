@@ -75,5 +75,12 @@ jobs:
           docker exec c9ci-db psql -U website -d website -tAc \
             'select name from payload_migrations' | grep -q 20260716_215159_initial_schema
 
+          # The health route does not touch the CMS, so ask the CMS itself: a wrong `routes`
+          # prefix in payload.config.ts leaves health green while admin and API are dead.
+          docker exec c9ci-app wget -qO- http://127.0.0.1:3000/payload/api/users/init \
+            | grep '"initialized":false'
+          docker exec c9ci-app wget -qO- http://127.0.0.1:3000/payload/admin/create-first-user \
+            | grep 'create-first-user' >/dev/null
+
           docker rm -f c9ci-app c9ci-db >/dev/null
           docker network rm c9ci >/dev/null
