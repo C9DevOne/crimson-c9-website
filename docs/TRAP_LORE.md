@@ -160,3 +160,24 @@ startup and a failure stops being a rollback.
 **The cheaper lesson:** one web search found `prodMigrations` in under a minute, after forty
 minutes of CI. For anything architectural, look up how the problem is normally solved before
 building — reading the installed package's own source counts, and is often faster still.
+
+## A healthy container says nothing about the CMS
+
+**2026-12-27.** With migrations finally running at startup, CI was green and the CMS was still
+completely broken, three times over. `/api/health` never touches Payload, so none of it showed:
+
+1. **Wrong prefix.** The folder used to be the route group `(payload)`, which is not part of the
+   URL. As plain `payload` everything moved under `/payload`, while Payload still assumed
+   `/admin` and `/api`. `routes` in `payload.config.ts` has to match the folder.
+2. **Redirected away.** `src/proxy.ts` sends every production path that is not on its list to
+   `/`. Any new public route has to be added there, and development never shows the problem.
+3. **Missing migration.** The collections had moved on since July without one, so the first
+   query failed with `column users.role does not exist`.
+
+**What catches it now:** CI calls the CMS API and renders an admin page in the real image, and
+fails when a schema change has no migration.
+
+**When creating a migration:** run `npx payload migrate:create <name> --disable-transpile`, then
+change the generated import to `type MigrateUpArgs, type MigrateDownArgs`. Node strips types
+without resolving them, so the unmarked import breaks `npm run migrate`. Leave
+`migrations/index.ts` alone: Payload rewrites it every time.

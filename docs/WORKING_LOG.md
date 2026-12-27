@@ -16,7 +16,7 @@ The page is hero → upcoming events → channels → contact. The hero sets "Ch
 
 `/imprint` and `/terms` are live and legally required. The Impressum carries real publisher details (see below). Everything else — `/about`, `/artists`, `/connect`, `/contact`, `/events`, `/music`, `/support` — stays disabled under Next's `_`-prefix convention, and `proxy.ts` redirects anything unlisted to `/` in production.
 
-**Payload is dormant, not deleted.** `src/app/_payload` is out of routing, `withPayload()` is off, and nothing connects to Postgres. Collections, access rules, generated types and the initial migration are all untouched; it comes back with the artist page.
+**Payload is back in routing** (CRI-38): admin at `/payload/admin`, REST API at `/payload/api`, both behind the team login in Caddy (c9-infra). The app now needs its Postgres container to start. Uploads still land on the container filesystem and do not survive a redeploy until R2 storage is connected.
 
 **Staging exists.** `staging.crimsonc9.com` is behind the team login and deploys **any branch** on a manual workflow dispatch — it is the preview mechanism now that Vercel's per-PR URLs are gone.
 

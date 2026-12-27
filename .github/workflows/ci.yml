@@ -20,6 +20,20 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      # Compares the collections with the newest migration snapshot; needs no database. A field
+      # without a migration builds and starts fine, then fails on the first query in production.
+      - name: Every schema change has a migration
+        env:
+          DATABASE_URI: postgres://unused:unused@127.0.0.1:1/unused
+          PAYLOAD_SECRET: ci-throwaway-never-used-anywhere-real
+          NODE_ENV: production
+        run: |
+          npx payload migrate:create ci_drift --skip-empty --disable-transpile </dev/null
+          if [ -n "$(git status --porcelain migrations)" ]; then
+            echo "::error::collections changed without a migration: run npx payload migrate:create <name> --disable-transpile"
+            git status --porcelain migrations
+            exit 1
+          fi
       - run: npm run build
       # Builds the real image. A Dockerfile that drifts from the app is otherwise only
       # discovered at deploy time, when it is a production outage instead of a red check.
@@ -73,7 +87,8 @@ jobs:
           docker exec c9ci-db psql -U website -d website -tAc \
             'select name, batch from payload_migrations order by name'
           docker exec c9ci-db psql -U website -d website -tAc \
-            'select name from payload_migrations' | grep -q 20260716_215159_initial_schema
+            'select name from payload_migrations' | sort > /tmp/applied
+          ls migrations/2*.ts | xargs -n1 basename -s .ts | sort | diff - /tmp/applied
 
           # The health route does not touch the CMS, so ask the CMS itself: a wrong `routes`
           # prefix in payload.config.ts leaves health green while admin and API are dead.

@@ -5,11 +5,6 @@ import sharp from "sharp";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Imported rather than read from disk at runtime — that is the whole point. The build
-// bundles whatever the config imports, so the migrations travel into the standalone image
-// by themselves and `prodMigrations` below can apply them without Payload's CLI.
-import { migrations } from "../migrations/index.ts";
-
 // Collections
 import { Users } from "./collections/Users.ts";
 import { Artists } from "./collections/Artists.ts";
@@ -42,6 +37,14 @@ if (process.env.NODE_ENV !== "production") {
     );
   }
 }
+
+// Imported rather than read from disk, so the build carries the migrations into the
+// standalone image. Only inside Next, though: `payload migrate:create` rewrites
+// migrations/index.ts without file extensions every time. The bundler resolves those, but the
+// Payload CLI loads this file with plain Node, which does not, and it reads the folder itself.
+const prodMigrations = process.env.NEXT_RUNTIME
+  ? (await import("../migrations/index.ts")).migrations
+  : undefined;
 
 // The canonical server URL. Set per stage in the server-side .env — prod and staging are
 // different hostnames and Payload uses this for CORS, email links and media URLs, so it
@@ -137,7 +140,7 @@ export default buildConfig({
     // instead of a failed deploy. src/instrumentation.ts is what prevents that: it forces
     // initialisation at startup, before the server accepts requests, so a failure still
     // costs nothing more than a rollback to PREV.
-    prodMigrations: migrations,
+    prodMigrations,
   }),
 
   // TypeScript type generation output
