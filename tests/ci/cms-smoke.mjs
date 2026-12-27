@@ -75,6 +75,11 @@ for (const { filename, url } of files) {
 }
 console.log("ok: original and all sizes are in the bucket, URLs point at the CDN");
 
+const again = await call("POST", "/media", { token, form: upload(), expect: 201 });
+assert.notEqual(again.doc.filename, doc.filename);
+await call("DELETE", `/media/${again.doc.id}`, { token });
+console.log("ok: a second upload of the same name does not replace the first");
+
 const renamed = { alt: "CI 2", prefix: "releases" };
 const updated = await call("PATCH", `/media/${doc.id}`, { token, json: renamed });
 assert.equal(updated.doc.prefix, PREFIX);

@@ -37,6 +37,9 @@ export function mediaUrl(filename: string, prefix?: string | null): string {
  */
 export const mediaStorage = s3Storage({
   enabled: mediaStorageReady,
+  // The plugin's columns exist with and without storage. Otherwise the schema would depend on
+  // the environment, and a migration created without S3_* would miss them.
+  alwaysInsertFields: true,
   bucket: S3_BUCKET,
   collections: {
     media: {

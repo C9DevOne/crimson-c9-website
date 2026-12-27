@@ -30,12 +30,17 @@ export const Media: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [
-      ({ operation, req }) => {
+      ({ args, operation, req }) => {
         // Without storage the file would land in the container and vanish with the next deploy.
         // Refusing is better than losing it later. Local dev keeps writing to public/media.
         const writesFile = Boolean(req.file) && (operation === "create" || operation === "update");
         if (writesFile && !mediaStorageReady && process.env.NODE_ENV === "production") {
           throw new APIError("Media storage is not configured, see S3_* in .env.", 503, null, true);
+        }
+        // Payload looks for a free filename in the folder the request names, but the file goes to
+        // ours. Dropping the request's folder keeps an upload from replacing an existing image.
+        if ((operation === "create" || operation === "update") && args.data) {
+          return { ...args, data: { ...args.data, prefix: undefined } };
         }
       },
     ],

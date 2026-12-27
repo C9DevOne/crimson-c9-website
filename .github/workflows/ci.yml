@@ -29,6 +29,10 @@ jobs:
           NODE_ENV: production
         run: |
           npx payload migrate:create ci_drift --skip-empty --disable-transpile </dev/null
+          # Once more with storage configured, as on the server: the schema must not depend on it.
+          S3_ENDPOINT=http://unused S3_BUCKET=unused S3_PREFIX=unused/archive \
+            S3_ACCESS_KEY_ID=unused S3_SECRET_ACCESS_KEY=unused \
+            npx payload migrate:create ci_drift_storage --skip-empty --disable-transpile </dev/null
           if [ -n "$(git status --porcelain migrations)" ]; then
             echo "::error::collections changed without a migration: run npx payload migrate:create <name> --disable-transpile"
             git status --porcelain migrations
