@@ -214,6 +214,19 @@ export const Events: CollectionConfig = {
               admin: { placeholder: "https://www.youtube.com/watch?v=…" },
             },
             {
+              name: "instagramRecapUrl",
+              type: "text",
+              validate: validateLink,
+              label: "Insta Recap",
+              admin: {
+                placeholder: "https://www.instagram.com/reel/…",
+                description: {
+                  de: "Der Recap-Post oder das Reel zum Abend. Im Archiv steht er als eigener Link beim Event.",
+                  en: "The recap post or reel of the night. The archive shows it as its own link on the event.",
+                },
+              },
+            },
+            {
               name: "recordings",
               type: "array",
               label: { de: "Mitschnitte", en: "Recordings" },

@@ -37,6 +37,7 @@ function toArchiveEvent(event: Event): ArchiveEvent {
     // No ticket link: these nights are over.
     links: archiveLinks([
       { url: event.aftermovieUrl },
+      { url: event.instagramRecapUrl, title: "Instagram Recap" },
       ...(event.recordings ?? []).map(({ url, label }) => ({ url, title: label })),
       { url: event.residentAdvisorUrl },
       ...(event.promoMaterials ?? []).map(({ url }) => ({ url })),
