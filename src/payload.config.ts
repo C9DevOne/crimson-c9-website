@@ -166,8 +166,12 @@ export default buildConfig({
   // Uploads go to Cloudflare R2, see src/lib/media-storage.ts.
   plugins: [mediaStorage, adminTheme],
   upload: {
+    // Enough for a full-size camera JPEG. The whole file sits in memory while its smaller sizes
+    // are made, and the container has 512 MB, so this is not a number to raise casually.
+    // `Media` tells editors the same limit.
     limits: {
-      fileSize: 10_000_000, // 10MB
+      fileSize: 25_000_000, // 25MB
     },
+    responseOnLimit: "Das Bild ist größer als 25 MB. Bitte kleiner exportieren und neu hochladen.",
   },
 });

@@ -8,7 +8,13 @@ export const Media: CollectionConfig = {
     singular: { de: "Bild", en: "Image" },
     plural: { de: "Bilder", en: "Images" },
   },
-  admin: { group: { de: "Inhalte", en: "Content" } },
+  admin: {
+    group: { de: "Inhalte", en: "Content" },
+    description: {
+      de: "Bilder bis 25 MB. Kleinere Versionen für die Website entstehen automatisch.",
+      en: "Images up to 25 MB. Smaller versions for the website are made automatically.",
+    },
+  },
   access: {
     read: () => true,
     create: isAnyUser,
