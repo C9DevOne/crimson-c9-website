@@ -20,6 +20,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm test
       # Compares the collections with the newest migration snapshot; needs no database. A field
       # without a migration builds and starts fine, then fails on the first query in production.
       - name: Every schema change has a migration
@@ -127,6 +128,8 @@ jobs:
               failed=1
             fi
           }
+          # Reads the CMS on every request, so this also proves the page can query the database.
+          check /archive 'first events are on their way'
           check /payload/api/users/init '"initialized":false'
           # Proves the route answers, not that anything is visible: Payload draws the admin in
           # the browser, so a blank page has the same HTML. The log below tells them apart.

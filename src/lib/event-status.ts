@@ -1,5 +1,5 @@
 /** The CMS stores a day as 12:00 UTC. A night runs into the next morning, so it ends a day later. */
-const RUNNING_HOURS = 24;
+export const RUNNING_HOURS = 24;
 
 /**
  * "upcoming" and "past" follow from the date; "draft" and "cancelled" are decisions somebody

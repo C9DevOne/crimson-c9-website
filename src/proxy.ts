@@ -14,7 +14,7 @@ import type { NextRequest } from "next/server";
 // `/api` carries the collaboration form's endpoint. `/payload` is the CMS, admin and REST API.
 // "Public" only means this redirect leaves it alone: the team login in front of it is
 // Caddy's job (c9-infra, proxy/caddy/Caddyfile), and Payload has its own login behind that.
-const PUBLIC_PREFIXES = ["/api", "/imprint", "/terms", "/payload"];
+const PUBLIC_PREFIXES = ["/api", "/archive", "/imprint", "/terms", "/payload"];
 
 export function proxy(request: NextRequest) {
   const isProduction = process.env.NODE_ENV === "production";
