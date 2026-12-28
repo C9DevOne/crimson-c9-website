@@ -1,5 +1,5 @@
-/** A night that starts at 22:00 is still running at 4:00, so an event only ends after this. */
-const RUNNING_HOURS = 12;
+/** The CMS stores a day as 12:00 UTC. A night runs into the next morning, so it ends a day later. */
+const RUNNING_HOURS = 24;
 
 /**
  * "upcoming" and "past" follow from the date; "draft" and "cancelled" are decisions somebody

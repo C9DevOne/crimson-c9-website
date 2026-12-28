@@ -4,6 +4,7 @@ import * as migration_20261227_165050_media_prefix from "./20261227_165050_media
 import * as migration_20261227_233321_payload_3_97 from "./20261227_233321_payload_3_97";
 import * as migration_20261227_233832_media_object_key from "./20261227_233832_media_object_key";
 import * as migration_20261227_234724_simpler_events from "./20261227_234724_simpler_events";
+import * as migration_20261228_003622_event_lineup_slots from "./20261228_003622_event_lineup_slots";
 
 export const migrations = [
   {
@@ -35,5 +36,10 @@ export const migrations = [
     up: migration_20261227_234724_simpler_events.up,
     down: migration_20261227_234724_simpler_events.down,
     name: "20261227_234724_simpler_events",
+  },
+  {
+    up: migration_20261228_003622_event_lineup_slots.up,
+    down: migration_20261228_003622_event_lineup_slots.down,
+    name: "20261228_003622_event_lineup_slots",
   },
 ];

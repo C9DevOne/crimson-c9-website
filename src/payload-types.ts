@@ -178,14 +178,12 @@ export interface Event {
       }[]
     | null;
   /**
-   * Pick residents from the list, for guests just type the name.
+   * One entry per slot, in the order of the night. For a B2B just put several names into the same entry.
    */
   lineup?:
     | {
-        artist?: (number | null) | Artist;
+        artists?: (number | Artist)[] | null;
         guestName?: string | null;
-        startTime?: string | null;
-        setType?: ("dj-set" | "live" | "b2b" | "visual" | "opening" | "closing") | null;
         id?: string | null;
       }[]
     | null;
@@ -660,10 +658,8 @@ export interface EventsSelect<T extends boolean = true> {
   lineup?:
     | T
     | {
-        artist?: T;
+        artists?: T;
         guestName?: T;
-        startTime?: T;
-        setType?: T;
         id?: T;
       };
   coverImage?: T;

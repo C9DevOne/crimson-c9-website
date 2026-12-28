@@ -34,15 +34,8 @@ export default async function EventsPage() {
       residentAdvisorUrl: event.residentAdvisorUrl || null,
       lineup:
         event.lineup?.map((item) => {
-          let name = item.guestName || "Resident Act";
-          if (item.artist && typeof item.artist === "object") {
-            name = item.artist.name;
-          }
-          return {
-            name,
-            startTime: item.startTime,
-            setType: item.setType,
-          };
+          const names = (item.artists ?? []).map((a) => (typeof a === "object" ? a.name : ""));
+          return { name: [...names, item.guestName].filter(Boolean).join(" b2b ") };
         }) || [],
     };
   });

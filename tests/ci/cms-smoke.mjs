@@ -60,11 +60,11 @@ await call("POST", "/users/first-register", { json: second, expect: 403 });
 const { token } = await call("POST", "/users/login", { json: user });
 
 // A name and a date are all an editor has to enter; the CMS works out the rest.
-const event = { title: "Frühlingsfest @ Café", date: "2024-03-20T20:00:00.000Z" };
+const event = { title: "Frühlingsfest @ Café", date: "2024-03-20T12:00:00.000Z" };
 const created = await call("POST", "/events", { token, json: event, expect: 201 });
 assert.equal(created.doc.slug, "fruehlingsfest-cafe");
 assert.equal(created.doc.status, "past");
-const next = { ...event, date: "2099-03-20T20:00:00.000Z" };
+const next = { ...event, date: "2099-03-20T12:00:00.000Z" };
 const repeated = await call("POST", "/events", { token, json: next, expect: 201 });
 assert.equal(repeated.doc.slug, "fruehlingsfest-cafe-2099-03-20");
 assert.equal(repeated.doc.status, "upcoming");
@@ -91,6 +91,15 @@ const again = await call("POST", "/media", { token, form: upload(), expect: 201 
 assert.notEqual(again.doc.filename, doc.filename);
 await call("DELETE", `/media/${again.doc.id}`, { token });
 console.log("ok: a second upload of the same name does not replace the first");
+
+// Two names in one slot are a B2B.
+const resident = { name: "Resident", slug: "resident" };
+const artist = await call("POST", "/artists", { token, json: resident, expect: 201 });
+const lineup = [{ artists: [artist.doc.id], guestName: "Guest" }];
+await call("PATCH", `/events/${created.doc.id}`, { token, json: { lineup } });
+const withLineup = await call("GET", `/events/${created.doc.id}?depth=1`, { token });
+assert.equal(withLineup.lineup[0].artists[0].name, "Resident");
+assert.equal(withLineup.lineup[0].guestName, "Guest");
 
 // The way an editor adds a cover: the event keeps pointing at the image after a reload.
 await call("PATCH", `/events/${created.doc.id}`, { token, json: { coverImage: doc.id } });

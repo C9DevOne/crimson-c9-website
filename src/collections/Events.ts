@@ -56,9 +56,9 @@ export const Events: CollectionConfig = {
               name: "date",
               type: "date",
               required: true,
-              label: { de: "Datum und Beginn", en: "Date and start" },
+              label: { de: "Datum", en: "Date" },
               admin: {
-                date: { pickerAppearance: "dayAndTime", displayFormat: "dd.MM.yyyy HH:mm" },
+                date: { pickerAppearance: "dayOnly", displayFormat: "dd.MM.yyyy" },
               },
             },
             {
@@ -121,8 +121,8 @@ export const Events: CollectionConfig = {
               },
               admin: {
                 description: {
-                  de: "Residents aus der Liste wählen, bei Gästen einfach den Namen eintragen.",
-                  en: "Pick residents from the list, for guests just type the name.",
+                  de: "Ein Eintrag pro Slot, in der Reihenfolge des Abends. Für ein B2B einfach mehrere Namen in denselben Eintrag.",
+                  en: "One entry per slot, in the order of the night. For a B2B just put several names into the same entry.",
                 },
               },
               fields: [
@@ -130,41 +130,18 @@ export const Events: CollectionConfig = {
                   type: "row",
                   fields: [
                     {
-                      name: "artist",
+                      name: "artists",
                       type: "relationship",
                       relationTo: "artists",
-                      label: { de: "Resident", en: "Resident" },
-                      admin: { condition: (_, siblingData) => !siblingData?.guestName },
+                      hasMany: true,
+                      label: { de: "Residents", en: "Residents" },
                     },
                     {
+                      // Free text, so two guests playing together are "Name b2b Name".
                       name: "guestName",
                       type: "text",
-                      label: { de: "Oder: Name des Gasts", en: "Or: name of the guest" },
-                      admin: { condition: (_, siblingData) => !siblingData?.artist },
-                    },
-                  ],
-                },
-                {
-                  type: "row",
-                  fields: [
-                    {
-                      name: "startTime",
-                      type: "text",
-                      label: { de: "Beginn", en: "Start time" },
-                      admin: { placeholder: "23:00" },
-                    },
-                    {
-                      name: "setType",
-                      type: "select",
-                      label: { de: "Art des Sets", en: "Set type" },
-                      options: [
-                        { label: "DJ Set", value: "dj-set" },
-                        { label: "Live Act", value: "live" },
-                        { label: "B2B", value: "b2b" },
-                        { label: "Visual / VJ", value: "visual" },
-                        { label: "Opening", value: "opening" },
-                        { label: "Closing", value: "closing" },
-                      ],
+                      label: { de: "Gast", en: "Guest" },
+                      admin: { placeholder: "Name" },
                     },
                   ],
                 },

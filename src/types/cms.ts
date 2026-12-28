@@ -16,8 +16,6 @@ export type EventItem = {
   residentAdvisorUrl: string | null;
   lineup: {
     name: string;
-    startTime?: string | null;
-    setType?: string | null;
   }[];
 };
 
