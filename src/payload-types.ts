@@ -201,6 +201,10 @@ export interface Event {
   ticketUrl?: string | null;
   residentAdvisorUrl?: string | null;
   aftermovieUrl?: string | null;
+  /**
+   * The recap post or reel of the night. The archive shows it as its own link on the event.
+   */
+  instagramRecapUrl?: string | null;
   recordings?:
     | {
         label: string;
@@ -333,6 +337,8 @@ export interface Artist {
   createdAt: string;
 }
 /**
+ * Images up to 25 MB. For larger ones the CMS offers to shrink them.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -673,6 +679,7 @@ export interface EventsSelect<T extends boolean = true> {
   ticketUrl?: T;
   residentAdvisorUrl?: T;
   aftermovieUrl?: T;
+  instagramRecapUrl?: T;
   recordings?:
     | T
     | {
