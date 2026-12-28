@@ -85,7 +85,7 @@ export default function EventsClient({ events }: { events: EventItem[] }) {
                             key={idx}
                             className="rounded-md bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
                           >
-                            {act.name} {act.setType ? `(${act.setType})` : ""}
+                            {act.name}
                           </span>
                         ))}
                       </div>

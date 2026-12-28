@@ -3,7 +3,12 @@ import { isAdminOrEditor } from "../access/index.ts";
 
 export const Posts: CollectionConfig = {
   slug: "posts",
+  labels: {
+    singular: { de: "Beitrag", en: "Post" },
+    plural: { de: "Beiträge", en: "Posts" },
+  },
   admin: {
+    group: { de: "Inhalte", en: "Content" },
     useAsTitle: "title",
     defaultColumns: ["title", "category", "status", "publishedAt"],
     description: "Broadcast / News — editorial updates and announcements.",

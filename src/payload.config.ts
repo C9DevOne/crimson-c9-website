@@ -9,6 +9,9 @@ import { fileURLToPath } from "url";
 import { Users } from "./collections/Users.ts";
 import { Artists } from "./collections/Artists.ts";
 import { Events } from "./collections/Events.ts";
+import { adminTheme } from "./lib/admin-theme.ts";
+import { de } from "@payloadcms/translations/languages/de";
+import { en } from "@payloadcms/translations/languages/en";
 import { Releases } from "./collections/Releases.ts";
 import { Posts } from "./collections/Posts.ts";
 import { CollaborationRequests } from "./collections/CollaborationRequests.ts";
@@ -97,15 +100,18 @@ export default buildConfig({
     },
   },
 
-  // All collections
+  // German first, English for whoever prefers it: everyone picks their language under Account.
+  i18n: { fallbackLanguage: "de", supportedLanguages: { de, en } },
+
+  // In the order of the menu: what editors use most comes first.
   collections: [
-    Users,
-    Artists,
     Events,
+    Artists,
+    Media,
     Releases,
     Posts,
     CollaborationRequests,
-    Media,
+    Users,
     UniqueVisitors,
   ],
 
@@ -158,7 +164,7 @@ export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || "",
 
   // Uploads go to Cloudflare R2, see src/lib/media-storage.ts.
-  plugins: [mediaStorage],
+  plugins: [mediaStorage, adminTheme],
   upload: {
     limits: {
       fileSize: 10_000_000, // 10MB

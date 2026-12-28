@@ -3,8 +3,9 @@ import { isAdminOrEditor } from "../access/index.ts";
 
 export const SocialLinks: GlobalConfig = {
   slug: "social-links",
+  label: { de: "Social-Media-Links", en: "Social links" },
   admin: {
-    group: "Settings",
+    group: { de: "Einstellungen", en: "Settings" },
     description:
       "All social media URLs. Update here and they reflect everywhere — nav, footer, connect page — without a code deploy.",
   },
