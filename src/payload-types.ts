@@ -67,13 +67,13 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    artists: Artist;
     events: Event;
+    artists: Artist;
+    media: Media;
     releases: Release;
     posts: Post;
     "collaboration-requests": CollaborationRequest;
-    media: Media;
+    users: User;
     "unique-visitors": UniqueVisitor;
     "payload-kv": PayloadKv;
     "payload-locked-documents": PayloadLockedDocument;
@@ -82,15 +82,15 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    artists: ArtistsSelect<false> | ArtistsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
+    artists: ArtistsSelect<false> | ArtistsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     releases: ReleasesSelect<false> | ReleasesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     "collaboration-requests":
       | CollaborationRequestsSelect<false>
       | CollaborationRequestsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     "unique-visitors": UniqueVisitorsSelect<false> | UniqueVisitorsSelect<true>;
     "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
     "payload-locked-documents":
@@ -142,114 +142,20 @@ export interface UserAuthOperations {
   };
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  role: "admin" | "editor" | "artist" | "photographer";
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: "users";
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "artists".
- */
-export interface Artist {
-  id: number;
-  name: string;
-  slug: string;
-  status: "active" | "inactive";
-  role?: string | null;
-  shortBio?: string | null;
-  fullBio?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  profileImage?: (number | null) | Media;
-  headerImage?: (number | null) | Media;
-  genres?:
-    | {
-        genre?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  email?: string | null;
-  socials?:
-    | {
-        platform?:
-          | ("instagram" | "soundcloud" | "spotify" | "youtube" | "resident-advisor" | "website")
-          | null;
-        url?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  soundcloudEmbed?: string | null;
-  spotifyEmbed?: string | null;
-  featuredMix?: string | null;
-  order?: number | null;
-  publishedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
+ * Every CrimsonC9 event, from the first to the next. A name and a date are enough, the rest can follow later.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
 export interface Event {
   id: number;
   title: string;
-  slug: string;
-  status: "upcoming" | "past" | "cancelled" | "draft";
   date: string;
   venue?: string | null;
   city?: string | null;
+  /**
+   * What kind of night was it? A few sentences are enough.
+   */
   description?: {
     root: {
       type: string;
@@ -265,19 +171,30 @@ export interface Event {
     };
     [k: string]: unknown;
   } | null;
-  coverImage?: (number | null) | Media;
-  gallery?:
+  tags?:
     | {
-        image?: (number | null) | Media;
+        tag: string;
         id?: string | null;
       }[]
     | null;
+  /**
+   * One entry per slot, in the order of the night. For a B2B just put several names into the same entry.
+   */
   lineup?:
     | {
-        artist?: (number | null) | Artist;
+        artists?: (number | Artist)[] | null;
         guestName?: string | null;
-        startTime?: string | null;
-        setType?: ("live" | "dj set" | "hybrid" | "b2b") | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Flyer or best photo, ideally landscape and at least 1920 × 1080 pixels.
+   */
+  coverImage?: (number | null) | Media;
+  gallery?:
+    | {
+        image: number | Media;
+        caption?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -286,28 +203,218 @@ export interface Event {
   aftermovieUrl?: string | null;
   recordings?:
     | {
-        label?: string | null;
-        url?: string | null;
+        label: string;
+        url: string;
         id?: string | null;
       }[]
     | null;
   promoMaterials?:
     | {
-        url?: string | null;
+        url: string;
         id?: string | null;
       }[]
     | null;
-  tags?:
-    | {
-        tag?: string | null;
-        id?: string | null;
-      }[]
-    | null;
+  /**
+   * The CMS sets Upcoming and Past from the date. Only change this if the event is cancelled or still a draft.
+   */
+  status: "upcoming" | "past" | "cancelled" | "draft";
+  /**
+   * Leave empty, it is made from the name. Do not change it later, or shared links break.
+   */
+  slug?: string | null;
   publishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * CrimsonC9 resident artists and performers. Artists can only edit their own record.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists".
+ */
+export interface Artist {
+  id: number;
+  /**
+   * e.g. "Ace9"
+   */
+  name: string;
+  /**
+   * URL-safe identifier — auto-generated from name. e.g. ace9
+   */
+  slug: string;
+  status: "active" | "inactive";
+  /**
+   * e.g. "Resident DJ", "Live Act", "Visual Artist"
+   */
+  role?: string | null;
+  /**
+   * 1–2 sentences shown on hover overlay on the roster page.
+   */
+  shortBio?: string | null;
+  /**
+   * Long-form bio for the individual artist page.
+   */
+  fullBio?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Primary portrait.
+   */
+  profileImage?: (number | null) | Media;
+  /**
+   * Optional full-width banner for the artist page.
+   */
+  headerImage?: (number | null) | Media;
+  /**
+   * e.g. "Hard Techno", "Industrial", "Melodic"
+   */
+  genres?:
+    | {
+        genre: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Booking contact — visible in CMS but not exposed in the public API.
+   */
+  email?: string | null;
+  /**
+   * Add as many social platforms as needed.
+   */
+  socials?:
+    | {
+        platform:
+          | "instagram"
+          | "soundcloud"
+          | "spotify"
+          | "youtube"
+          | "residentadvisor"
+          | "bandcamp"
+          | "mixcloud"
+          | "tiktok"
+          | "facebook"
+          | "twitter"
+          | "other";
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  soundcloudEmbed?: string | null;
+  spotifyEmbed?: string | null;
+  /**
+   * YouTube or SoundCloud embed URL for homepage feature.
+   */
+  featuredMix?: string | null;
+  /**
+   * Manual sort order on the roster page. Lower = earlier.
+   */
+  order?: number | null;
+  /**
+   * When the artist page goes live.
+   */
+  publishedAt?: string | null;
+  /**
+   * The CMS user account associated with this artist, allowing them to edit their own profile.
+   */
+  user?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * One sentence on what it shows. Screen readers read it to people who cannot see the image.
+   */
+  alt: string;
+  uploadedBy?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * CMS users including admins, editors, and artists.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  role: "admin" | "editor" | "artist" | "photographer";
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: "users";
+}
+/**
+ * Tracks, EPs, albums, and podcast episodes.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "releases".
  */
@@ -316,9 +423,20 @@ export interface Release {
   title: string;
   slug: string;
   type: "track" | "ep" | "album" | "podcast-episode";
+  /**
+   * Pin to top of the music page or homepage.
+   */
+  isFeatured?: boolean | null;
   releaseDate?: string | null;
+  publishedAt?: string | null;
+  /**
+   * Can be multi-artist.
+   */
   artist?: (number | Artist)[] | null;
   coverArt?: (number | null) | Media;
+  /**
+   * Notes about the release.
+   */
   description?: {
     root: {
       type: string;
@@ -336,13 +454,16 @@ export interface Release {
   } | null;
   soundcloudUrl?: string | null;
   spotifyUrl?: string | null;
+  /**
+   * For visualisers, sets.
+   */
   youtubeUrl?: string | null;
-  isFeatured?: boolean | null;
-  publishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * Broadcast / News — editorial updates and announcements.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
  */
@@ -350,10 +471,22 @@ export interface Post {
   id: number;
   title: string;
   slug: string;
+  status: "draft" | "published";
   category: "announcement" | "news" | "editorial" | "community";
+  isFeatured?: boolean | null;
+  publishedAt?: string | null;
+  /**
+   * Links to the Artists collection.
+   */
   author?: (number | null) | Artist;
   coverImage?: (number | null) | Media;
+  /**
+   * Short summary shown in post listings.
+   */
   excerpt?: string | null;
+  /**
+   * Full post content — rich editor with embed support.
+   */
   content?: {
     root: {
       type: string;
@@ -371,17 +504,16 @@ export interface Post {
   } | null;
   tags?:
     | {
-        tag?: string | null;
+        tag: string;
         id?: string | null;
       }[]
     | null;
-  isFeatured?: boolean | null;
-  publishedAt?: string | null;
-  status: "draft" | "published";
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * Inbound enquiries from the /connect form. Read-only in CMS — no public GET endpoint.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collaboration-requests".
  */
@@ -389,10 +521,23 @@ export interface CollaborationRequest {
   id: number;
   name: string;
   email: string;
-  type: "booking" | "collaboration" | "volunteer" | "other";
+  type: "collaboration" | "music-label" | "booking" | "support" | "other";
   message: string;
   submittedAt?: string | null;
   status: "new" | "in-review" | "responded" | "archived";
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Anonymized unique daily visitor logs.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "unique-visitors".
+ */
+export interface UniqueVisitor {
+  id: number;
+  sessionId: string;
+  timestamp: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -421,16 +566,16 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: "users";
-        value: number | User;
+        relationTo: "events";
+        value: number | Event;
       } | null)
     | ({
         relationTo: "artists";
         value: number | Artist;
       } | null)
     | ({
-        relationTo: "events";
-        value: number | Event;
+        relationTo: "media";
+        value: number | Media;
       } | null)
     | ({
         relationTo: "releases";
@@ -445,8 +590,12 @@ export interface PayloadLockedDocument {
         value: number | CollaborationRequest;
       } | null)
     | ({
-        relationTo: "media";
-        value: number | Media;
+        relationTo: "users";
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: "unique-visitors";
+        value: number | UniqueVisitor;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -492,26 +641,56 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
+ * via the `definition` "events_select".
  */
-export interface UsersSelect<T extends boolean = true> {
-  role?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  date?: T;
+  venue?: T;
+  city?: T;
+  description?: T;
+  tags?:
     | T
     | {
+        tag?: T;
         id?: T;
-        createdAt?: T;
-        expiresAt?: T;
       };
+  lineup?:
+    | T
+    | {
+        artists?: T;
+        guestName?: T;
+        id?: T;
+      };
+  coverImage?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  ticketUrl?: T;
+  residentAdvisorUrl?: T;
+  aftermovieUrl?: T;
+  recordings?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  promoMaterials?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
+  status?: T;
+  slug?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -545,62 +724,64 @@ export interface ArtistsSelect<T extends boolean = true> {
   featuredMix?: T;
   order?: T;
   publishedAt?: T;
+  user?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "events_select".
+ * via the `definition` "media_select".
  */
-export interface EventsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  status?: T;
-  date?: T;
-  venue?: T;
-  city?: T;
-  description?: T;
-  coverImage?: T;
-  gallery?:
-    | T
-    | {
-        image?: T;
-        id?: T;
-      };
-  lineup?:
-    | T
-    | {
-        artist?: T;
-        guestName?: T;
-        startTime?: T;
-        setType?: T;
-        id?: T;
-      };
-  ticketUrl?: T;
-  residentAdvisorUrl?: T;
-  aftermovieUrl?: T;
-  recordings?:
-    | T
-    | {
-        label?: T;
-        url?: T;
-        id?: T;
-      };
-  promoMaterials?:
-    | T
-    | {
-        url?: T;
-        id?: T;
-      };
-  tags?:
-    | T
-    | {
-        tag?: T;
-        id?: T;
-      };
-  publishedAt?: T;
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  uploadedBy?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -610,15 +791,15 @@ export interface ReleasesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   type?: T;
+  isFeatured?: T;
   releaseDate?: T;
+  publishedAt?: T;
   artist?: T;
   coverArt?: T;
   description?: T;
   soundcloudUrl?: T;
   spotifyUrl?: T;
   youtubeUrl?: T;
-  isFeatured?: T;
-  publishedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -629,7 +810,10 @@ export interface ReleasesSelect<T extends boolean = true> {
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  status?: T;
   category?: T;
+  isFeatured?: T;
+  publishedAt?: T;
   author?: T;
   coverImage?: T;
   excerpt?: T;
@@ -640,9 +824,6 @@ export interface PostsSelect<T extends boolean = true> {
         tag?: T;
         id?: T;
       };
-  isFeatured?: T;
-  publishedAt?: T;
-  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -662,21 +843,37 @@ export interface CollaborationRequestsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
+ * via the `definition` "users_select".
  */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
+export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "unique-visitors_select".
+ */
+export interface UniqueVisitorsSelect<T extends boolean = true> {
+  sessionId?: T;
+  timestamp?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -719,6 +916,8 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Core site-wide settings.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
@@ -726,13 +925,21 @@ export interface SiteSetting {
   id: number;
   siteName?: string | null;
   tagline?: string | null;
+  /**
+   * Default SEO description used when a page doesn't have its own.
+   */
   metaDescription?: string | null;
+  /**
+   * Used as the og:image fallback for all pages.
+   */
   ogImage?: (number | null) | Media;
   contactEmail?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
 /**
+ * All social media URLs. Update here and they reflect everywhere — nav, footer, connect page — without a code deploy.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "social-links".
  */
@@ -748,16 +955,33 @@ export interface SocialLink {
   createdAt?: string | null;
 }
 /**
+ * Controls the dynamic editorial sections of the homepage without requiring a code change.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage-featured".
  */
 export interface HomepageFeatured {
   id: number;
-  featuredArtist?: (number | null) | Artist;
-  featuredEvent?: (number | null) | Event;
-  featuredRelease?: (number | null) | Release;
+  /**
+   * Optional override for hero text.
+   */
   heroHeadline?: string | null;
+  /**
+   * Optional supporting copy beneath the headline.
+   */
   heroSubtext?: string | null;
+  /**
+   * Artist shown in the homepage spotlight.
+   */
+  featuredArtist?: (number | null) | Artist;
+  /**
+   * Upcoming event to highlight on the homepage.
+   */
+  featuredEvent?: (number | null) | Event;
+  /**
+   * Track or release to feature on the homepage.
+   */
+  featuredRelease?: (number | null) | Release;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -795,11 +1019,11 @@ export interface SocialLinksSelect<T extends boolean = true> {
  * via the `definition` "homepage-featured_select".
  */
 export interface HomepageFeaturedSelect<T extends boolean = true> {
+  heroHeadline?: T;
+  heroSubtext?: T;
   featuredArtist?: T;
   featuredEvent?: T;
   featuredRelease?: T;
-  heroHeadline?: T;
-  heroSubtext?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -820,22 +1044,6 @@ export interface CollectionsWidget {
  */
 export interface Auth {
   [k: string]: unknown;
-}
-
-export interface UniqueVisitor {
-  id: number;
-  sessionId: string;
-  timestamp: string;
-  updatedAt: string;
-  createdAt: string;
-}
-
-export interface UniqueVisitorsSelect<T extends boolean = true> {
-  id?: T;
-  sessionId?: T;
-  timestamp?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 
 declare module "payload" {

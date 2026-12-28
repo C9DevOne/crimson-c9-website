@@ -24,7 +24,7 @@ export default async function EventsPage() {
     return {
       id: event.id,
       title: event.title,
-      slug: event.slug,
+      slug: event.slug ?? "",
       status: event.status,
       date: event.date,
       venue: event.venue || "TBA",
@@ -34,15 +34,8 @@ export default async function EventsPage() {
       residentAdvisorUrl: event.residentAdvisorUrl || null,
       lineup:
         event.lineup?.map((item) => {
-          let name = item.guestName || "Resident Act";
-          if (item.artist && typeof item.artist === "object") {
-            name = item.artist.name;
-          }
-          return {
-            name,
-            startTime: item.startTime,
-            setType: item.setType,
-          };
+          const names = (item.artists ?? []).map((a) => (typeof a === "object" ? a.name : ""));
+          return { name: [...names, item.guestName].filter(Boolean).join(" b2b ") };
         }) || [],
     };
   });

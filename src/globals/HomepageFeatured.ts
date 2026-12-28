@@ -1,10 +1,11 @@
 import type { GlobalConfig } from "payload";
-import { isAdminOrEditor } from "../access";
+import { isAdminOrEditor } from "../access/index.ts";
 
 export const HomepageFeatured: GlobalConfig = {
   slug: "homepage-featured",
+  label: { de: "Startseite", en: "Homepage" },
   admin: {
-    group: "Settings",
+    group: { de: "Einstellungen", en: "Settings" },
     description:
       "Controls the dynamic editorial sections of the homepage without requiring a code change.",
   },

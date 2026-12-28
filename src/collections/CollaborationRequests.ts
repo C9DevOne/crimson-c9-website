@@ -1,10 +1,15 @@
 import type { CollectionConfig } from "payload";
-import { isAdminOrEditor } from "../access";
-import { sendCollaborationNotification } from "../lib/email";
+import { isAdminOrEditor } from "../access/index.ts";
+import { sendCollaborationNotification } from "../lib/email.ts";
 
 export const CollaborationRequests: CollectionConfig = {
   slug: "collaboration-requests",
+  labels: {
+    singular: { de: "Anfrage", en: "Request" },
+    plural: { de: "Anfragen", en: "Requests" },
+  },
   admin: {
+    group: { de: "Inhalte", en: "Content" },
     useAsTitle: "name",
     defaultColumns: ["name", "type", "status", "submittedAt"],
     description:

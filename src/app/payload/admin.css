@@ -1,0 +1,5 @@
+/* The mark is a dark red that sinks into a dark page. Same lift as in the site's header. */
+.pt-nav__logo-img,
+.pt-login__logo-img {
+  filter: brightness(1.75) saturate(1.1);
+}

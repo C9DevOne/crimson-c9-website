@@ -1,9 +1,14 @@
 import type { CollectionConfig } from "payload";
-import { isAdminOrEditor } from "../access";
+import { isAdminOrEditor } from "../access/index.ts";
 
 export const Releases: CollectionConfig = {
   slug: "releases",
+  labels: {
+    singular: { de: "Release", en: "Release" },
+    plural: { de: "Releases", en: "Releases" },
+  },
   admin: {
+    group: { de: "Inhalte", en: "Content" },
     useAsTitle: "title",
     defaultColumns: ["title", "type", "releaseDate", "isFeatured"],
     description: "Tracks, EPs, albums, and podcast episodes.",

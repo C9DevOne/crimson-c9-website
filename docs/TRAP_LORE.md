@@ -60,6 +60,18 @@ A running list of mistakes, pitfalls, and "how tf did that just happen" moments 
 
 ---
 
+### The same `payload migrate` crash, three Node majors later
+
+**What happened:** `payload migrate` on Node 26 fails with `ERR_REQUIRE_ASYNC_MODULE` — the exact error the Node 20 pin above was added to fix. The pin expired, nobody re-ran the command (Payload had been out of routing since CRI-19), and the breakage sat there undetected for months. Confirmed on 2026-12-27 on Node v26.7.0: `@payloadcms/richtext-lexical/dist/index.js` has a top-level await, and Payload's CLI loads `payload.config.ts` through tsx's **CommonJS** require hook, so `require()` meets an async ESM graph and throws.
+
+**Why it's a trap:** The CMS not being in routing meant nothing exercised the migration path, so the one command that absolutely must work on deploy day was the one command nobody could see was broken. A pinned-and-expired workaround leaves no trace of its own expiry.
+
+**Do this instead:** `payload migrate --disable-transpile` — already wired into `npm run migrate`. The flag skips tsx entirely and lets **Node 26 strip the types itself**, which loads the config as ESM, where top-level await is simply legal. This needs every relative import in the config graph to carry an explicit extension (`./collections/Users.ts`, `../access/index.ts`), because native ESM does not guess extensions or resolve directory imports — hence `allowImportingTsExtensions` in `tsconfig.json`. `--use-swc` gets as far but no further; registering tsx as an ESM loader (`NODE_OPTIONS=--import tsx/esm`) does not help, because the CLI still requires the config.
+
+Worth knowing: this is a fix in the right direction rather than another dated pin. It removes a transpiler from the path instead of freezing a version, so the next Node major is less likely to take it out again.
+
+---
+
 ### `npm run dev` rewriting a shared database's schema
 
 **What happened:** `payload_migrations` on the shared database contains one row: `name: dev`, `batch: -1`. That's Payload's marker for a schema built by **dev push**, not by a migration. `payload.config.ts` sets `push: process.env.NODE_ENV === "development"`, so running `npm run dev` against that `DATABASE_URI` let Payload alter the live schema directly — no migration file, no prompt, no record beyond that single row.
@@ -117,3 +129,64 @@ If the Direct and Pooler connection strings ever report a different password len
 ---
 
 _Shit made you go grrr? Add it above — make the trap lore live on._
+
+## Payload's CLI cannot run inside a slim standalone image
+
+**2026-12-27.** Having fixed `payload migrate` on Node 26, the obvious next step was to run it
+as the container's first command, the way c9-tickets runs its own migration. Five CI rounds
+later it still did not work, each round fixing one layer and uncovering the next:
+
+1. `payload/bin.js` missing — Next's tracing collects individual files, not whole packages,
+   and the server never imports the CLI.
+2. The replacement script missing too — the `outputFileTracingIncludes` key is a **glob**, and
+   `/payload/admin/[[...segments]]` is mostly characters picomatch treats as syntax. An
+   unescaped key matches nothing, silently. No warning at build time, no warning at deploy.
+3. `payload/index.js` missing — traced fragments are not a package and have no entry point, so
+   a bare `import … from "payload"` has nothing to resolve.
+4. The build itself broke once `@payloadcms/richtext-lexical` was marked external: the admin
+   route pulls its `/rsc` subpath, which imports a stylesheet, and Node cannot load `.css`.
+5. `@lexical/rich-text` missing — the first of roughly twenty sibling packages.
+
+**The lesson is structural, not incidental.** A standalone image holds a _bundled server_, not
+an installable dependency tree. Payload's own tooling needs the tree. Rebuilding it piece by
+piece is the fat-image option arrived at slowly, and there is no point at which it bottoms out.
+
+**What works instead:** `prodMigrations` on the Postgres adapter. The migrations are _imported
+by the config_, so the build carries them into the image by itself, and Payload applies them
+while it connects — no CLI, no second image, no `node_modules` surgery. Pair it with
+`src/instrumentation.ts`, or the migration runs lazily on the first request instead of at
+startup and a failure stops being a rollback.
+
+**The cheaper lesson:** one web search found `prodMigrations` in under a minute, after forty
+minutes of CI. For anything architectural, look up how the problem is normally solved before
+building — reading the installed package's own source counts, and is often faster still.
+
+## A healthy container says nothing about the CMS
+
+**2026-12-27.** With migrations finally running at startup, CI was green and the CMS was still
+completely broken, four times over. `/api/health` never touches Payload, so none of it showed:
+
+1. **Wrong prefix.** The folder used to be the route group `(payload)`, which is not part of the
+   URL. As plain `payload` everything moved under `/payload`, while Payload still assumed
+   `/admin` and `/api`. `routes` in `payload.config.ts` has to match the folder.
+2. **Redirected away.** `src/proxy.ts` sends every production path that is not on its list to
+   `/`. Any new public route has to be added there, and development never shows the problem.
+3. **Missing migration.** The collections had moved on since July without one, so the first
+   query failed with `column users.role does not exist`.
+
+4. **Blank admin.** Adding the S3 plugin left `src/app/payload/admin/importMap.js` without its
+   component. The plugin wraps the whole admin, a missing component renders as nothing, so the
+   page was white with a 200. The HTML looks the same either way, because Payload draws the
+   admin in the browser, so CI could not see it; a person opening staging did.
+
+**What catches it now:** CI calls the CMS API and an admin page in the real image, and fails when
+a schema change has no migration, when the import map is stale, or when the log reports a
+component missing from it. Whether a page _looks_ right still takes a browser.
+
+**After adding a plugin or an admin component:** run
+`npx payload generate:importmap --disable-transpile`, then format.
+
+**When creating a migration:** run `npx payload migrate:create <name> --disable-transpile`, then
+change the generated import to `type MigrateUpArgs, type MigrateDownArgs`. Node strips types
+without resolving them, so the unmarked import breaks `npm run migrate`. Leave
+`migrations/index.ts` alone: Payload rewrites it every time.

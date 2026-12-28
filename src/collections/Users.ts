@@ -1,9 +1,14 @@
 import type { CollectionConfig } from "payload";
-import { isAdmin, isAdminFieldLevel } from "../access";
+import { isAdmin, isAdminFieldLevel } from "../access/index.ts";
 
 export const Users: CollectionConfig = {
   slug: "users",
+  labels: {
+    singular: { de: "Konto", en: "Account" },
+    plural: { de: "Konten", en: "Accounts" },
+  },
   admin: {
+    group: { de: "System", en: "System" },
     useAsTitle: "email",
     defaultColumns: ["email", "role"],
     description: "CMS users including admins, editors, and artists.",

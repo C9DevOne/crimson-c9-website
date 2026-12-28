@@ -1,10 +1,11 @@
 import type { GlobalConfig } from "payload";
-import { isAdminOrEditor } from "../access";
+import { isAdminOrEditor } from "../access/index.ts";
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
+  label: { de: "Website", en: "Website" },
   admin: {
-    group: "Settings",
+    group: { de: "Einstellungen", en: "Settings" },
     description: "Core site-wide settings.",
   },
   access: {

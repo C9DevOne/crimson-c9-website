@@ -6,46 +6,71 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 // Collections
-import { Users } from "./collections/Users";
-import { Artists } from "./collections/Artists";
-import { Events } from "./collections/Events";
-import { Releases } from "./collections/Releases";
-import { Posts } from "./collections/Posts";
-import { CollaborationRequests } from "./collections/CollaborationRequests";
-import { Media } from "./collections/Media";
-import { UniqueVisitors } from "./collections/UniqueVisitors";
+import { Users } from "./collections/Users.ts";
+import { Artists } from "./collections/Artists.ts";
+import { Events } from "./collections/Events.ts";
+import { adminTheme } from "./lib/admin-theme.ts";
+import { de } from "@payloadcms/translations/languages/de";
+import { en } from "@payloadcms/translations/languages/en";
+import { Releases } from "./collections/Releases.ts";
+import { Posts } from "./collections/Posts.ts";
+import { CollaborationRequests } from "./collections/CollaborationRequests.ts";
+import { Media } from "./collections/Media.ts";
+import { UniqueVisitors } from "./collections/UniqueVisitors.ts";
 
 // Globals
-import { SiteSettings } from "./globals/SiteSettings";
-import { SocialLinks } from "./globals/SocialLinks";
-import { HomepageFeatured } from "./globals/HomepageFeatured";
+import { SiteSettings } from "./globals/SiteSettings.ts";
+import { SocialLinks } from "./globals/SocialLinks.ts";
+
+import { mediaStorage } from "./lib/media-storage.ts";
+import { HomepageFeatured } from "./globals/HomepageFeatured.ts";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 // Fail fast with an actionable message in local dev, instead of a cryptic Payload
 // internal error surfacing later, deep inside whichever route first calls getPayload().
-// Guarded to non-production so this can never affect a Vercel build or deploy — Next
-// sets NODE_ENV=production for every deployed build (Preview and Production alike),
-// regardless of which Vercel Environment it is.
+// Guarded to non-production so it can never break the Docker build, which runs with
+// NODE_ENV=production and has no database to point at.
 if (process.env.NODE_ENV !== "production") {
   const missing = ["DATABASE_URI", "PAYLOAD_SECRET"].filter((name) => !process.env[name]);
   if (missing.length > 0) {
     throw new Error(
       `Missing required env var(s): ${missing.join(", ")}.\n` +
-        `Copy .env.example to .env.local and fill them in, or run \`vercel env pull .env.local\` ` +
-        `to pull real values from the team's Vercel project.`,
+        `Copy .env.example to .env.local and fill them in. DATABASE_URI should point at a ` +
+        `LOCAL database — never at prod or staging. See docs/TRAP_LORE.md.`,
     );
   }
 }
 
-// Resolve the canonical server URL:
-// - On Vercel: NEXT_PUBLIC_SERVER_URL is set manually in the dashboard (preferred)
-// - Fallback: VERCEL_URL is auto-set by Vercel (no https prefix, so we add it)
-// - Local dev: localhost:3000
-const serverURL =
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+// Imported rather than read from disk, so the build carries the migrations into the
+// standalone image. Only inside Next, though: `payload migrate:create` rewrites
+// migrations/index.ts without file extensions every time. The bundler resolves those, but the
+// Payload CLI loads this file with plain Node, which does not, and it reads the folder itself.
+const prodMigrations = process.env.NEXT_RUNTIME
+  ? (await import("../migrations/index.ts")).migrations
+  : undefined;
+
+// The canonical server URL. Set per stage in the server-side .env — prod and staging are
+// different hostnames and Payload uses this for CORS, email links and media URLs, so it
+// cannot be inferred. Falls back to localhost for dev.
+//
+// The old VERCEL_URL fallback is gone: the site has run in Docker on Hetzner since CRI-20
+// and that variable is never set any more, so it was a branch that could only mislead.
+const serverURL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:3000";
+
+/**
+ * True only when DATABASE_URI names a loopback host. Used to gate dev push, so that
+ * enabling it cannot reach a stage database even if someone sets the flag and forgets it.
+ */
+function isLocalDatabase(): boolean {
+  try {
+    const host = new URL(process.env.DATABASE_URI ?? "").hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  } catch {
+    return false;
+  }
+}
 
 export default buildConfig({
   // Image resizer adapter required by Payload for media image resizing
@@ -54,23 +79,39 @@ export default buildConfig({
   // Canonical URL — required for CORS, email links, and media URLs to work in production
   serverURL,
 
+  // Must match the folder, src/app/payload. Payload's defaults are /admin and /api; without
+  // this the admin links to pages that do not exist and every REST call answers 404. One
+  // shared prefix also lets the proxy put the team login in front of the whole CMS with a
+  // single rule, while the site's own public /api/* routes stay open.
+  routes: {
+    admin: "/payload/admin",
+    api: "/payload/api",
+  },
+
   // Admin panel configuration
   admin: {
+    importMap: {
+      // Payload looks for the folder `(payload)`; ours is a real path segment, `payload`.
+      importMapFile: path.resolve(dirname, "app/payload/admin/importMap.js"),
+    },
     user: "users",
     meta: {
       titleSuffix: "— CrimsonC9 CMS",
     },
   },
 
-  // All collections
+  // German first, English for whoever prefers it: everyone picks their language under Account.
+  i18n: { fallbackLanguage: "de", supportedLanguages: { de, en } },
+
+  // In the order of the menu: what editors use most comes first.
   collections: [
-    Users,
-    Artists,
     Events,
+    Artists,
+    Media,
     Releases,
     Posts,
     CollaborationRequests,
-    Media,
+    Users,
     UniqueVisitors,
   ],
 
@@ -80,22 +121,38 @@ export default buildConfig({
   // Rich text editor
   editor: lexicalEditor(),
 
-  // Postgres adapter — DATABASE_URI must be set in environment
-  // In production (Vercel): use the Transaction pooler URL from Supabase (port 6543)
-  // In local dev: use the Session mode URL (port 5432) or Transaction pooler
+  // Postgres adapter. Each stage has its own container on the `intern` network (ADR-0011),
+  // so DATABASE_URI is a plain `postgres://website:…@db:5432/website` — no pooler, no shared
+  // database. The Supabase pooler ports this comment used to describe are gone with it.
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URI || "",
     },
-    // Migrations are deliberately NOT run from the Vercel build command — builds fire on
-    // every push including previews, run concurrently, and happen for code that never ships.
-    // A failed build is harmless; a half-applied migration is not. Run them deliberately.
-    // See docs/WORKING_LOG.md and docs/TRAP_LORE.md.
+    // Migrations are never run from a build. Builds fire on every push, run concurrently,
+    // and happen for code that never ships; a failed build is harmless, a half-applied
+    // migration is not. See docs/WORKING_LOG.md and docs/TRAP_LORE.md.
     //
-    // push:true lets Payload sync schema changes in dev without generating migration files.
-    // It alters whatever database DATABASE_URI points at, directly and without prompting —
-    // so make sure that is NOT production before running `npm run dev`.
-    push: process.env.NODE_ENV === "development",
+    // `push` lets Payload sync collection changes straight into a schema without writing a
+    // migration file. It is genuinely useful while editing collections — and it is also what
+    // wrecked the migration history once already: it was gated on NODE_ENV === "development",
+    // which is true for `npm run dev` no matter WHICH database DATABASE_URI names, and the
+    // one it named was shared with production. All that survives of that schema is a single
+    // `payload_migrations` row reading `name: dev, batch: -1`.
+    //
+    // So it now takes two deliberate things: opting in by name, and a database that is
+    // demonstrably local. NODE_ENV alone can no longer switch it on.
+    push: process.env.PAYLOAD_DEV_PUSH === "true" && isLocalDatabase(),
+
+    // Applies pending migrations while Payload connects, and only when NODE_ENV is
+    // production (@payloadcms/db-postgres/dist/connect.js). This is how the container
+    // migrates: no `payload migrate`, no CLI in the image, no second image.
+    //
+    // On its own this would run lazily, on the first request that touches Payload — the
+    // container would already be healthy, and a broken migration would surface as a 500
+    // instead of a failed deploy. src/instrumentation.ts is what prevents that: it forces
+    // initialisation at startup, before the server accepts requests, so a failure still
+    // costs nothing more than a rollback to PREV.
+    prodMigrations,
   }),
 
   // TypeScript type generation output
@@ -106,9 +163,8 @@ export default buildConfig({
   // Secret for JWT signing — PAYLOAD_SECRET must be set in environment
   secret: process.env.PAYLOAD_SECRET || "",
 
-  // Upload storage directory (local dev only).
-  // On Vercel the filesystem is ephemeral — wire up Backblaze B2 storage adapter
-  // via @payloadcms/storage-s3 before going live with media uploads.
+  // Uploads go to Cloudflare R2, see src/lib/media-storage.ts.
+  plugins: [mediaStorage, adminTheme],
   upload: {
     limits: {
       fileSize: 10_000_000, // 10MB

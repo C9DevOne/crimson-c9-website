@@ -11,9 +11,10 @@ import type { NextRequest } from "next/server";
  * failure mode worth knowing about: the folder can be un-prefixed and the page can build
  * perfectly, and this redirect would still quietly send every visitor back to `/`.
  */
-// `/admin` was here for Payload's admin panel, which is out of routing for v1. `/api` has
-// to stay: it carries the collaboration form's endpoint.
-const PUBLIC_PREFIXES = ["/api", "/imprint", "/terms"];
+// `/api` carries the collaboration form's endpoint. `/payload` is the CMS, admin and REST API.
+// "Public" only means this redirect leaves it alone: the team login in front of it is
+// Caddy's job (c9-infra, proxy/caddy/Caddyfile), and Payload has its own login behind that.
+const PUBLIC_PREFIXES = ["/api", "/imprint", "/terms", "/payload"];
 
 export function proxy(request: NextRequest) {
   const isProduction = process.env.NODE_ENV === "production";
