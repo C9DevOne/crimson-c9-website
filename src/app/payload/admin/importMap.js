@@ -26,6 +26,7 @@ import { BoolCell as BoolCell_f436cf2a4719114d9e44505773a04007 } from "payload-t
 import { Nav as Nav_f436cf2a4719114d9e44505773a04007 } from "payload-theme/client";
 import { HeaderActions as HeaderActions_f436cf2a4719114d9e44505773a04007 } from "payload-theme/client";
 import { LoginHero as LoginHero_37fe5310e1c82b2fade6b239ca4c79e5 } from "payload-theme/rsc";
+import { ShrinkLargeImages as ShrinkLargeImages_d2eafb83ee40eb82ba6cfc501b3fe493 } from "../../../../src/components/admin/ShrinkLargeImages.tsx";
 import { BootScript as BootScript_37fe5310e1c82b2fade6b239ca4c79e5 } from "payload-theme/rsc";
 import { AvatarProvider as AvatarProvider_37fe5310e1c82b2fade6b239ca4c79e5 } from "payload-theme/rsc";
 import { ThemeStyles as ThemeStyles_37fe5310e1c82b2fade6b239ca4c79e5 } from "payload-theme/rsc";
@@ -88,6 +89,8 @@ export const importMap = {
   "payload-theme/client#Nav": Nav_f436cf2a4719114d9e44505773a04007,
   "payload-theme/client#HeaderActions": HeaderActions_f436cf2a4719114d9e44505773a04007,
   "payload-theme/rsc#LoginHero": LoginHero_37fe5310e1c82b2fade6b239ca4c79e5,
+  "/src/components/admin/ShrinkLargeImages.tsx#ShrinkLargeImages":
+    ShrinkLargeImages_d2eafb83ee40eb82ba6cfc501b3fe493,
   "payload-theme/rsc#BootScript": BootScript_37fe5310e1c82b2fade6b239ca4c79e5,
   "payload-theme/rsc#AvatarProvider": AvatarProvider_37fe5310e1c82b2fade6b239ca4c79e5,
   "payload-theme/rsc#ThemeStyles": ThemeStyles_37fe5310e1c82b2fade6b239ca4c79e5,

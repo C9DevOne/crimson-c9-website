@@ -23,6 +23,7 @@ import { SiteSettings } from "./globals/SiteSettings.ts";
 import { SocialLinks } from "./globals/SocialLinks.ts";
 
 import { mediaStorage } from "./lib/media-storage.ts";
+import { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "./lib/upload-limit.ts";
 import { HomepageFeatured } from "./globals/HomepageFeatured.ts";
 
 const filename = fileURLToPath(import.meta.url);
@@ -95,6 +96,10 @@ export default buildConfig({
       importMapFile: path.resolve(dirname, "app/payload/admin/importMap.js"),
     },
     user: "users",
+    components: {
+      // Asks before uploading an image above the limit, and shrinks it in the browser.
+      providers: ["/src/components/admin/ShrinkLargeImages.tsx#ShrinkLargeImages"],
+    },
     meta: {
       titleSuffix: "— CrimsonC9 CMS",
     },
@@ -168,10 +173,8 @@ export default buildConfig({
   upload: {
     // Enough for a full-size camera JPEG. The whole file sits in memory while its smaller sizes
     // are made, and the container has 512 MB, so this is not a number to raise casually.
-    // `Media` tells editors the same limit.
-    limits: {
-      fileSize: 25_000_000, // 25MB
-    },
-    responseOnLimit: "Das Bild ist größer als 25 MB. Bitte kleiner exportieren und neu hochladen.",
+    // Usually nobody gets this far: the CMS offers to shrink larger images before the upload.
+    limits: { fileSize: MAX_IMAGE_BYTES },
+    responseOnLimit: `Das Bild ist größer als ${MAX_IMAGE_MB} MB. Bitte kleiner exportieren und neu hochladen.`,
   },
 });
