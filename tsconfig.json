@@ -9,6 +9,7 @@
     // Required by the explicit `.ts` extensions in the Payload config graph, which exist so
     // `payload migrate --disable-transpile` can load it under Node 26 native type stripping.
     // Only legal because noEmit is true: nothing is emitted, so no specifier is rewritten.
+    // `tests/*.test.ts` imports with extensions for the same reason.
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
