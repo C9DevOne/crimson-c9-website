@@ -36,8 +36,10 @@ export const config = {
      * Match all request paths except for the ones starting with:
      * - _next/static (static files)
      * - _next/image (image optimization files)
+     * - payload/api, the CMS's REST API. It is always let through anyway, and Next.js cuts every
+     *   request that passes here off at 10 MB, which breaks larger image uploads
      * - favicon.ico, logo, icons, or backgrounds (e.g., key_portal_background_169.png)
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|js|css)).*)",
+    "/((?!payload/api/|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|js|css)).*)",
   ],
 };

@@ -1,6 +1,7 @@
 import { APIError, type CollectionConfig } from "payload";
 import { isAnyUser } from "../access/index.ts";
 import { mediaPrefix, mediaStorageReady } from "../lib/media-storage.ts";
+import { MAX_IMAGE_MB } from "../lib/upload-limit.ts";
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -8,7 +9,13 @@ export const Media: CollectionConfig = {
     singular: { de: "Bild", en: "Image" },
     plural: { de: "Bilder", en: "Images" },
   },
-  admin: { group: { de: "Inhalte", en: "Content" } },
+  admin: {
+    group: { de: "Inhalte", en: "Content" },
+    description: {
+      de: `Bilder bis ${MAX_IMAGE_MB} MB. Bei größeren bietet das CMS an, sie zu verkleinern.`,
+      en: `Images up to ${MAX_IMAGE_MB} MB. For larger ones the CMS offers to shrink them.`,
+    },
+  },
   access: {
     read: () => true,
     create: isAnyUser,

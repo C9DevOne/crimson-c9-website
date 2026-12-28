@@ -3,3 +3,33 @@
 .pt-login__logo-img {
   filter: brightness(1.75) saturate(1.1);
 }
+
+/* The question before an image above the upload limit is shrunk. */
+.shrink-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.75rem;
+  border: 1px solid var(--theme-elevation-150);
+  background: var(--theme-elevation-50);
+  color: var(--theme-elevation-800);
+}
+.shrink-dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+.shrink-dialog h2 {
+  margin: 0 0 0.75rem;
+}
+.shrink-dialog p {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+.shrink-dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.shrink-dialog-buttons .btn {
+  margin: 0;
+}
