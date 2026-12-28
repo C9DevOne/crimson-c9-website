@@ -101,6 +101,11 @@ export function Lantern({ socials }: { socials?: Socials }) {
         <nav aria-label="Site">
           <ul className="flex flex-col gap-1">
             <li>
+              <MenuLink href="/archive" onNavigate={close}>
+                Archive
+              </MenuLink>
+            </li>
+            <li>
               <MenuLink href="/imprint" onNavigate={close}>
                 Imprint
               </MenuLink>
@@ -143,7 +148,7 @@ function MenuLink({
   onNavigate,
   children,
 }: {
-  href: "/imprint" | "/terms";
+  href: "/archive" | "/imprint" | "/terms";
   onNavigate: () => void;
   children: React.ReactNode;
 }) {

@@ -18,6 +18,8 @@ The page is hero → upcoming events → channels → contact. The hero sets "Ch
 
 **Payload is back in routing** (CRI-38): admin at `/payload/admin`, REST API at `/payload/api`, both behind the team login in Caddy (c9-infra). The app now needs its Postgres container to start. Uploads go to R2 (`c9-media`) under a folder per stage, `archive/` in production and `staging/archive/` on staging, because both share the bucket (ADR-0014). Without the `S3_*` variables the CMS refuses uploads.
 
+**`/archive` is built** (CRI-40): past events from the CMS on the left, the dragon on the right, each event opening in place under `/archive#slug`. It shows events 24 hours after their date and hides drafts and cancelled ones. How it works and what was decided: `concepts/CONCEPT_page-archive.md` §3. Still open: a test on a real mid-range phone, and the content itself.
+
 **Staging exists.** `staging.crimsonc9.com` is behind the team login and deploys **any branch** on a manual workflow dispatch — it is the preview mechanism now that Vercel's per-PR URLs are gone.
 
 **Deploys:** merge to `main` → CI → image to GHCR → `deploy.sh` over a restricted SSH key → healthcheck-gated swap with automatic rollback.

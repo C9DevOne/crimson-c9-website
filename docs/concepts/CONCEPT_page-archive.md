@@ -1,6 +1,6 @@
 # CONCEPT: Archive
 
-_Status: Current — 2026-12-17_
+_Status: Current — 2026-12-28_
 
 `/archive` — a living digital record of CrimsonC9's event history, from the first event to the most recent one. Site-wide navigation rules live in `CONCEPT_site-structure.md`; this covers what's specific to this page.
 
@@ -41,6 +41,16 @@ What the velocity buys, concretely: the body stretches when you scroll fast, gat
 - Keyboard and screen-reader users get a plain ordered list. The dragon is `aria-hidden` presentation.
 - A static fallback frame if GSAP fails to load or initialise — never a blank space. Same rule as `CONCEPT_page-homepage.md` §5.
 - **A reduced segment count on small screens.** Dozens of segments transforming per frame on a mid-range Android is the most likely way this page ends up bad, and it needs testing on real hardware early rather than at the end.
+
+**As built** (2026-12-28, agreed with Aaron over several prototypes). This settles the design questions further down in this section, which are kept for their reasoning:
+
+- Events on the left, dragon on the right. The newest event is the head at the top, the first event the tail. Sorting reorders the events only; the dragon never turns.
+- The body is dark interlocking blades with a red-orange blade inside, one segment per event. The segment beside the current event glows.
+- The motion is one sine wave that runs from head to tail at a constant speed; only its height varies a little. Fast scrolling spreads the blades. No swaying, no particles.
+- An event opens in place as a 16:9 card (the whole screen on phones) with two pages, Overview and Media, that can be swiped endlessly in both directions. Moving to the next event flies the page along the dragon. The open event is in the address as `/archive#slug`.
+- `src/components/animations/archive-dragon/dragon.ts` only draws and does not know GSAP. The first frame is therefore also the fallback: without GSAP or with reduced motion the dragon is still, and everything else works.
+- MotionPathPlugin (named in ADR-0013) is not used. The spine is recalculated on every frame, so there is no fixed path for it to follow. GSAP core and ScrollTrigger are loaded dynamically as decided.
+- On phones the outline has fewer points, and only segments on screen are redrawn at any size.
 
 **The existing spike is the wrong creature.** `.spike/index.html` — "P0 spike — homepage layers + dragon", 2026-08-29 — is a working GSAP + MotionPathPlugin rig, but it builds the body out of `<circle>` elements with a tapering radius and a head made of three more circles. That is a bead chain orbiting an ellipse: the Snake-game read `CONCEPT_page-homepage.md` §2 asked for, and a concept Aaron was not happy with (confirmed 2026-12-18). **Do not start from its visual treatment.** Its path sampling and segment-offset maths are still worth reading; its rendering is not.
 
@@ -88,7 +98,7 @@ The privacy section says we use no third-party trackers or cookies. Two things f
 
 ## 7. Open questions
 
-- Do individual entries get their own page (`/archive/[slug]`), or does everything expand in place along the dragon?
+- ~~Do individual entries get their own page?~~ No, they expand in place (2026-12-28).
 - Is there a manual ordering override for same-day events, or does `date` alone carry it?
-- Does the dragon's head anchor to the first event specifically, or to the top of the path?
+- ~~What does the head anchor to?~~ The newest event (2026-12-28).
 - How far back does the record actually go, and who has the photographs? This is a content question, not a build one, and it is the one most likely to be the real bottleneck.
